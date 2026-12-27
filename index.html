@@ -33,37 +33,87 @@ input,textarea,select{outline:none}
 .brand{display:flex;align-items:center;gap:10px;padding-left:56px}
 #topact{position:relative;z-index:3}
 .mao{width:46px;height:46px;flex-shrink:0}
-.mao img{width:100%;height:100%;display:block}
-#mao{position:absolute;left:18px;top:calc(var(--sat) + 12px);z-index:2;cursor:pointer;animation:maoWalk 16s ease-in-out infinite}
-#mao .mao-in{animation:maoBob 1.6s ease-in-out infinite;transform-origin:50% 85%}
-#mao .bubble{position:absolute;left:40px;top:-8px;background:#fff;border:1px solid #f3d9bd;color:var(--accent-dark);
+.mao svg{width:100%;height:100%;display:block;overflow:visible}
+#mao{position:absolute;left:14px;top:calc(var(--sat) + 8px);z-index:2;cursor:pointer;width:54px;height:54px}
+#mao .bubble{position:absolute;left:46px;top:2px;background:#fff;border:1px solid #f3d9bd;color:var(--accent-dark);
   font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap;opacity:0;transform:translateY(4px) scale(.9);
   transition:opacity .18s,transform .18s;pointer-events:none;box-shadow:0 3px 10px rgba(238,123,48,.16);z-index:4}
 #mao .bubble.show{opacity:1;transform:translateY(0) scale(1)}
-#mao .prop{position:absolute;right:-16px;top:-20px;font-size:24px;opacity:0;pointer-events:none}
-#mao .prop.go{animation:propFloat 1.5s ease-out}
-@keyframes maoWalk{0%,12%{left:18px}46%,58%{left:calc(100% - 64px)}92%,100%{left:18px}}
-@keyframes maoBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
-@keyframes propFloat{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-26px) scale(1.25) rotate(12deg)}}
-.act-bounce{animation:actBounce .7s ease}
-.act-spin{animation:actSpin .8s ease}
-.act-wiggle{animation:actWiggle .7s ease}
-.act-jump{animation:actJump .75s ease}
-.act-shake{animation:actShake .6s ease}
-.act-nod{animation:actNod .7s ease}
-.act-wave{animation:actWave .8s ease}
-.act-blink{animation:actBlink .5s ease}
-@keyframes actBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-14px) scale(1.06)}65%{transform:translateY(2px) scale(.96,1.04)}}
-@keyframes actSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
-@keyframes actWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-13deg)}55%{transform:rotate(11deg)}80%{transform:rotate(-6deg)}}
-@keyframes actJump{0%,100%{transform:translateY(0)}45%{transform:translateY(-18px) rotate(-6deg)}70%{transform:translateY(0) scale(1.05,.92)}}
-@keyframes actShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
-@keyframes actNod{0%,100%{transform:rotate(0) translateY(0)}40%{transform:rotate(7deg) translateY(4px)}70%{transform:rotate(-3deg)}}
-@keyframes actWave{0%,100%{transform:rotate(0)}30%{transform:rotate(-16deg) translateY(-4px)}60%{transform:rotate(13deg)}}
-@keyframes actBlink{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.82)}}
-@media (prefers-reduced-motion:reduce){#mao,#mao .mao-in{animation:none}}
+#mao .prop{position:absolute;right:-14px;top:-8px;font-size:20px;color:#f2789f;opacity:0;pointer-events:none}
+#mao .prop.go{animation:propFloat 1.6s ease-out}
+@keyframes propFloat{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-28px) scale(1.3) rotate(14deg)}}
+/* --- 毛球身体部件：平时原地呼吸/眨眼/摆尾，不走动 --- */
+.mao-svg g{transform-box:fill-box}
+.m-tail{transform-origin:5% 92%;animation:tailSway 2.8s ease-in-out infinite}
+.m-body{transform-origin:50% 92%;animation:breathe 3s ease-in-out infinite}
+.m-head{transform-origin:50% 88%;animation:headTilt 6s ease-in-out infinite}
+.m-eye{transform-origin:center;animation:blink 4.8s infinite}
+.m-ear-l{transform-origin:70% 90%;animation:earTwitch 7s infinite}
+.m-ear-r{transform-origin:30% 90%;animation:earTwitch 7s 3.5s infinite}
+.m-arm-l{transform-origin:75% 12%;animation:armSway 3s ease-in-out infinite}
+.m-arm-r{transform-origin:25% 12%;animation:armSway 3s ease-in-out -1.5s infinite}
+.m-leg-l,.m-leg-r{transform-origin:50% 8%}
+.m-hat{transform-origin:50% 92%;animation:hatLag 6s ease-in-out infinite}
+.m-pendant{transform-origin:50% 0%;animation:pendSwing 3s ease-in-out infinite}
+@keyframes tailSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(9deg)}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.975)}}
+@keyframes headTilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-2.5deg)}65%{transform:rotate(2.5deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes earTwitch{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-11deg)}94%{transform:rotate(6deg)}97%{transform:rotate(0)}}
+@keyframes armSway{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-4deg)}}
+@keyframes hatLag{0%,100%{transform:rotate(0)}35%{transform:rotate(3deg)}70%{transform:rotate(-3deg)}}
+@keyframes pendSwing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+/* --- 点击动作 1：小猫走路（四肢交替、身体起伏、转身返回） --- */
+#mao.play-walk .mao-move{animation:walkTrip 3.4s ease-in-out}
+#mao.play-walk .mao-in{animation:walkFlip 3.4s ease-in-out}
+#mao.play-walk .m-leg-l{animation:legSwing .36s ease-in-out infinite alternate}
+#mao.play-walk .m-leg-r{animation:legSwing .36s ease-in-out infinite alternate-reverse}
+#mao.play-walk .m-arm-l{animation:armSwing .36s ease-in-out infinite alternate-reverse}
+#mao.play-walk .m-arm-r{animation:armSwing .36s ease-in-out infinite alternate}
+#mao.play-walk .m-body{animation:walkBob .36s ease-in-out infinite alternate}
+#mao.play-walk .m-head{animation:headBob .36s ease-in-out infinite alternate}
+#mao.play-walk .m-tail{animation:tailWag .36s ease-in-out infinite alternate}
+@keyframes walkTrip{0%{transform:translateX(0)}8%{transform:translateX(-3px)}42%{transform:translateX(112px)}55%{transform:translateX(112px)}92%{transform:translateX(0)}100%{transform:translateX(0)}}
+@keyframes walkFlip{0%,44%{transform:scaleX(1)}52%,90%{transform:scaleX(-1)}97%,100%{transform:scaleX(1)}}
+@keyframes legSwing{from{transform:rotate(26deg)}to{transform:rotate(-26deg)}}
+@keyframes armSwing{from{transform:rotate(20deg)}to{transform:rotate(-20deg)}}
+@keyframes walkBob{from{transform:translateY(0) scale(1,1)}to{transform:translateY(-2.5px) scale(.99,1.02)}}
+@keyframes headBob{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(3deg) translateY(-1.5px)}}
+@keyframes tailWag{from{transform:rotate(-10deg)}to{transform:rotate(16deg)}}
+/* --- 动作 2：伸懒腰 --- */
+#mao.play-stretch .mao-in{animation:stretchBody 2.4s ease-in-out}
+#mao.play-stretch .m-arm-l{animation:stretchArmL 2.4s ease-in-out}
+#mao.play-stretch .m-arm-r{animation:stretchArmR 2.4s ease-in-out}
+#mao.play-stretch .m-head{animation:stretchHead 2.4s ease-in-out}
+#mao.play-stretch .m-tail{animation:stretchTail 2.4s ease-in-out}
+@keyframes stretchBody{0%,100%{transform:scale(1,1)}30%{transform:scale(1.14,.86) translateY(3px)}55%{transform:scale(1.08,.92)}75%{transform:scale(.97,1.05) translateY(-2px)}}
+@keyframes stretchArmL{0%,100%{transform:rotate(0)}35%,60%{transform:rotate(58deg)}}
+@keyframes stretchArmR{0%,100%{transform:rotate(0)}35%,60%{transform:rotate(-58deg)}}
+@keyframes stretchHead{0%,100%{transform:rotate(0)}35%,60%{transform:rotate(-7deg) translateY(3px)}}
+@keyframes stretchTail{0%,100%{transform:rotate(0)}35%,60%{transform:rotate(24deg)}}
+/* --- 动作 3：扑跳 --- */
+#mao.play-pounce .mao-move{animation:pounceMove 1.9s ease-in-out}
+#mao.play-pounce .m-arm-l{animation:pounceArmL 1.9s ease-in-out}
+#mao.play-pounce .m-arm-r{animation:pounceArmR 1.9s ease-in-out}
+#mao.play-pounce .m-tail{animation:tailWag .3s ease-in-out infinite alternate}
+@keyframes pounceMove{0%,100%{transform:translate(0,0) scale(1,1)}18%{transform:translate(-4px,3px) scale(1.08,.88)}38%{transform:translate(38px,-22px) rotate(7deg) scale(.96,1.06)}52%{transform:translate(58px,0) scale(1.1,.86)}72%{transform:translate(58px,-7px) scale(1,1)}88%{transform:translate(20px,0)}}
+@keyframes pounceArmL{0%,100%{transform:rotate(0)}38%{transform:rotate(64deg)}52%{transform:rotate(30deg)}}
+@keyframes pounceArmR{0%,100%{transform:rotate(0)}38%{transform:rotate(-64deg)}52%{transform:rotate(-30deg)}}
+/* --- 动作 4：追尾巴转圈 --- */
+#mao.play-spin .mao-in{animation:chaseSpin 2.2s ease-in-out}
+#mao.play-spin .m-tail{animation:tailWag .22s ease-in-out infinite alternate}
+#mao.play-spin .m-head{animation:chaseHead 2.2s ease-in-out}
+@keyframes chaseSpin{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(120deg) translateY(-6px)}55%{transform:rotate(250deg) translateY(0)}80%{transform:rotate(345deg) translateY(-5px)}100%{transform:rotate(360deg) translateY(0)}}
+@keyframes chaseHead{0%,100%{transform:rotate(0)}40%{transform:rotate(16deg)}75%{transform:rotate(-10deg)}}
+/* --- 动作 5：招手 --- */
+#mao.play-wave .m-arm-r{animation:waveArm 2.4s ease-in-out}
+#mao.play-wave .m-head{animation:waveHead 2.4s ease-in-out}
+#mao.play-wave .m-ear-r{animation:earTwitch 1.2s ease-in-out 2}
+@keyframes waveArm{0%,100%{transform:rotate(0)}18%,55%{transform:rotate(-148deg)}30%{transform:rotate(-122deg)}42%{transform:rotate(-152deg)}70%{transform:rotate(-70deg)}}
+@keyframes waveHead{0%,100%{transform:rotate(0)}25%,60%{transform:rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){#mao .mao-move,#mao .mao-in,.mao-svg g{animation:none!important}}
 .mao-sm{width:34px;height:34px;flex-shrink:0}
-.mao-sm img{width:100%;height:100%;display:block}
+.mao-sm svg{width:100%;height:100%;display:block;overflow:visible}
 .sheet-title{display:flex;align-items:center;gap:9px;margin-bottom:14px}
 .sheet-title h2{margin:0}
 .top h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.3px}
@@ -101,9 +151,9 @@ input,textarea,select{outline:none}
 .tab svg{width:21px;height:21px;stroke-width:1.7}
 .tab.on{color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.quick-chips{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.quick-chips{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:max-content;gap:9px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .quick-chips::-webkit-scrollbar{display:none}
-.quick-chips .chip{flex:0 0 auto;padding:11px 20px;font-size:15px;min-height:44px;border-radius:14px}
+.quick-chips .chip{padding:11px 22px;font-size:15px;min-height:44px;border-radius:14px;justify-content:center}
 .chip{padding:9px 14px;border-radius:999px;background:var(--card);border:.5px solid var(--line);font-size:14px;min-height:38px;display:inline-flex;align-items:center}
 .chip.on{background:var(--accent-soft);color:var(--accent-dark);border-color:var(--accent);font-weight:600}
 .chip.sm{padding:6px 11px;font-size:13px;min-height:32px}
@@ -329,7 +379,29 @@ function inRange(t,r){return t.date>=r.start&&t.date<=r.end}
 function sum(ts,type){return ts.filter(t=>t.type===type).reduce((a,b)=>a+Number(b.amount||0),0)}
 function catOf(n){return S.cats.find(c=>c.name===n)}
 function colorFor(i){const cs=['#ee7b30','#2b5ea7','#3aa655','#8b6fe0','#e05a8a','#d6a72b','#1f9d8f','#d45c53','#7b8794'];return cs[i%cs.length]}
-const MAO='<img src="data:image/webp;base64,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" alt="毛球" style="width:100%;height:100%;display:block;border-radius:50%">';
+const MAO=`<svg class="mao-svg" viewBox="0 0 100 100" role="img" aria-label="毛球">
+<g class="m-tail"><path d="M70 80 Q95 78 93 55 Q92 41 82 36" fill="none" stroke="#e89b2e" stroke-width="9" stroke-linecap="round"/><circle cx="82" cy="36" r="6.5" fill="#fff3d6"/></g>
+<g class="m-leg m-leg-l"><ellipse cx="38" cy="91" rx="10" ry="6" fill="#d98a24"/><path d="M34 88v5M40 88v5" stroke="#b96f16" stroke-width="1.6" stroke-linecap="round"/></g>
+<g class="m-leg m-leg-r"><ellipse cx="62" cy="91" rx="10" ry="6" fill="#d98a24"/><path d="M58 88v5M64 88v5" stroke="#b96f16" stroke-width="1.6" stroke-linecap="round"/></g>
+<g class="m-body"><circle cx="31" cy="66" r="11" fill="#f2b33d"/><circle cx="69" cy="66" r="11" fill="#f2b33d"/><ellipse cx="50" cy="72" rx="24" ry="20" fill="#f2b33d"/><ellipse cx="50" cy="76" rx="14" ry="12" fill="#ffe9c2"/></g>
+<g class="m-arm m-arm-l"><ellipse cx="26" cy="72" rx="7" ry="14" fill="#eda93a" transform="rotate(14 26 72)"/><circle cx="23" cy="84" r="5.5" fill="#f6bd4a"/></g>
+<g class="m-arm m-arm-r"><ellipse cx="74" cy="72" rx="7" ry="14" fill="#eda93a" transform="rotate(-14 74 72)"/><circle cx="77" cy="84" r="5.5" fill="#f6bd4a"/></g>
+<g class="m-pendant"><path d="M42 60 Q50 67 58 60" fill="none" stroke="#8a5a1d" stroke-width="1.6"/><path d="M50 64l5 6-5 7-5-7z" fill="#1d4e9e"/><path d="M50 64l5 6H45z" fill="#5b8fdd"/></g>
+<g class="m-head">
+<g class="m-ear m-ear-l"><path d="M30 36 L24 13 L45 25 Z" fill="#eda93a"/><path d="M31 31 L28 19 L40 26 Z" fill="#ffb59d"/></g>
+<g class="m-ear m-ear-r"><path d="M70 36 L76 13 L55 25 Z" fill="#eda93a"/><path d="M69 31 L72 19 L60 26 Z" fill="#ffb59d"/></g>
+<circle cx="27" cy="49" r="10" fill="#f6bd4a"/><circle cx="73" cy="49" r="10" fill="#f6bd4a"/>
+<circle cx="50" cy="41" r="24" fill="#f6bd4a"/>
+<path d="M50 19c-2-5 2-8 6-7-1 4-3 6-6 7zm0 0c-4-4-8-3-10 1 4 1 7 1 10-1z" fill="#ffffff"/>
+<ellipse cx="50" cy="51" rx="13" ry="9" fill="#fff1d4"/>
+<g class="m-eye"><ellipse cx="41" cy="41" rx="4" ry="5.6" fill="#3a2410"/><circle cx="42.4" cy="38.8" r="1.4" fill="#fff"/></g>
+<g class="m-eye"><ellipse cx="59" cy="41" rx="4" ry="5.6" fill="#3a2410"/><circle cx="60.4" cy="38.8" r="1.4" fill="#fff"/></g>
+<circle cx="33" cy="49" r="3.4" fill="#ffb59d" opacity=".9"/><circle cx="67" cy="49" r="3.4" fill="#ffb59d" opacity=".9"/>
+<path d="M47 47h6l-3 3.4z" fill="#f2789f"/>
+<path d="M50 50.5q0 3-4 3.4M50 50.5q0 3 4 3.4" fill="none" stroke="#8a5a1d" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M22 47l9 1.5M23 53l8-1M78 47l-9 1.5M77 53l-8-1" stroke="#d9b078" stroke-width="1.4" stroke-linecap="round"/>
+<g class="m-hat"><path d="M27 20 Q34 2 55 1 Q50 9 57 17 Q42 12 27 20z" fill="#4458c9"/><ellipse cx="42" cy="19" rx="20" ry="5" fill="#35479f" transform="rotate(-9 42 19)"/><path d="M44 7l1.1 2.4 2.6.3-2 1.7.6 2.6-2.3-1.5-2.3 1.5.6-2.6-2-1.7 2.6-.3z" fill="#ffd94d"/><circle cx="35" cy="13" r="1.5" fill="#ffd94d"/></g>
+</g></svg>`;
 
 const ICONS={
  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/>',
@@ -340,30 +412,31 @@ const ICONS={
 const TABS=[['home','首页'],['list','明细'],['stat','统计'],['set','设置']];
 function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([k,n])=>
  `<button class="tab ${page===k?'on':''}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${n}</button>`).join('')}
-const MAO_FACES=[
- ['💵','给你钞票！','act-bounce'],['🎉','开心中奖啦！','act-spin'],['🧧','红包拿来~','act-wiggle'],
- ['💰','钱袋子鼓鼓的','act-jump'],['📈','涨涨涨！','act-jump'],['🪙','金币哗啦啦','act-shake'],
- ['🐷','存钱罐喂饱啦','act-nod'],['💳','刷卡要理性哦','act-wave'],['🎁','省钱小能手','act-bounce'],
- ['✨','财运到！','act-spin']];
-let maoIdx=-1,maoTimer=null;
-function maoPlay(face){
- const wrap=document.getElementById('mao');if(!wrap)return;
- const inner=wrap.querySelector('.mao-in'),bub=wrap.querySelector('.bubble'),prop=wrap.querySelector('.prop');
- if(!inner||!bub||!prop)return;
- bub.textContent=face[0]+' '+face[1];bub.classList.add('show');
- prop.textContent=face[0];prop.classList.remove('go');void prop.offsetWidth;prop.classList.add('go');
- inner.classList.remove('act-bounce','act-spin','act-wiggle','act-jump','act-shake','act-nod','act-wave','act-blink');
- void inner.offsetWidth;inner.classList.add(face[2]);
- clearTimeout(maoTimer);maoTimer=setTimeout(()=>bub.classList.remove('show'),2200);
+const MAO_ACTS=[
+ ['play-walk','喵呜~ 出发散步','🐾',3400],
+ ['play-stretch','伸个大懒腰','♡',2400],
+ ['play-pounce','扑！','🐾',1900],
+ ['play-spin','尾巴别跑~','♪',2200],
+ ['play-wave','嗨，lee ♡','♡',2400]];
+let maoIdx=-1,maoTimer=null,maoBusy=false;
+function maoPlay(act){
+ const wrap=document.getElementById('mao');if(!wrap||maoBusy)return;
+ const bub=wrap.querySelector('.bubble'),prop=wrap.querySelector('.prop');
+ if(!bub||!prop)return;
+ maoBusy=true;
+ wrap.classList.remove('play-walk','play-stretch','play-pounce','play-spin','play-wave');
+ void wrap.offsetWidth;wrap.classList.add(act[0]);
+ bub.textContent=act[1];bub.classList.add('show');
+ prop.textContent=act[2];prop.classList.remove('go');void prop.offsetWidth;prop.classList.add('go');
+ clearTimeout(maoTimer);
+ maoTimer=setTimeout(()=>{bub.classList.remove('show');wrap.classList.remove(act[0]);maoBusy=false},act[3]);
 }
 function maoInit(){
  const wrap=document.getElementById('mao');if(!wrap||wrap.dataset.ready)return;
  wrap.dataset.ready='1';
- wrap.innerHTML='<div class="mao-in">'+MAO+'</div><span class="bubble"></span><span class="prop"></span>';
+ wrap.innerHTML='<div class="mao-move"><div class="mao-in">'+MAO+'</div></div><span class="bubble"></span><span class="prop"></span>';
  wrap.title='点我玩';
- wrap.addEventListener('click',()=>{maoIdx=(maoIdx+1)%MAO_FACES.length;maoPlay(MAO_FACES[maoIdx])});
- const idle=[['👋','嗨~','act-wave'],['😉','眨个眼','act-blink'],['🙂','点点头','act-nod'],['😜','调皮一下','act-wiggle']];
- setInterval(()=>{if(document.hidden||Math.random()<0.45)return;maoPlay(idle[Math.floor(Math.random()*idle.length)])},7000);
+ wrap.addEventListener('click',()=>{maoIdx=(maoIdx+1)%MAO_ACTS.length;maoPlay(MAO_ACTS[maoIdx])});
 }
 function render(){
  maoInit();
@@ -385,9 +458,9 @@ function viewHome(){
  return `${backupDue()?`<div class="card tight" style="border-color:var(--accent)"><div class="row"><span class="small">账目只存在本机，建议导出 JSON 备份</span><span><button class="btn soft sm" data-act="export" data-v="json">备份</button> <button class="btn ghost sm" data-act="snoozebackup">稍后</button></span></div></div>`:''}<div class="card"><div class="row"><div><div class="small muted">本月支出</div><div class="big" style="margin-top:4px">${fmt(out)}</div></div>
    <div style="text-align:right"><div class="small muted">本月收入</div><div style="font-size:17px;font-weight:600;color:var(--green);margin-top:6px">${fmt(inc)}</div></div></div>
    <div class="divider"></div><div class="row small"><span class="muted">结余</span><span style="font-weight:600">${fmt(inc-out)}</span></div></div>
-  <div class="card tight"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">快速记一笔</b><span class="small muted">点类别 → 输金额</span></div>
+  <div class="card tight"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">快速记一笔</b></div>
    <div class="quick-chips">${S.cats.map(c=>`<button class="chip" data-act="quick" data-lp="cat" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>
-   <div class="hint-line">小提示：长按类别可编辑；具体内容写在备注里，下次点选就能复用</div></div>
+</div>
   <div class="card tight"><div class="row" style="margin-bottom:6px"><b style="font-size:14px">最近账目</b><button class="small" style="color:var(--accent)" data-act="tab" data-v="list">全部 →</button></div>
    ${recent.length?recent.map(txnRow).join(''):`<div class="empty"><div class="mao" style="margin:0 auto 8px">${MAO}</div>还没有账目，点右下角 + 开始记一笔</div>`}</div>`;
 }
@@ -785,7 +858,7 @@ document.addEventListener('click',e=>{
  const a=n.dataset.act,v=n.dataset.v;
  if(a==='tab'){page=v;ui.statCat='';ui.statItem='';render();return}
  if(a==='new'){openSheet('new');return}
- if(a==='quick'){SK.type='expense';SK.category=v;SK.item='';SK.expr='';SK.note='';SK.date=today();SK.time=nowTime();SK.pay='';SK.merchant='';SK.calcOpen=false;SK.editId=null;openSheet('quick');return}
+ if(a==='quick'){const ci=S.cats.findIndex(c=>c.name===v);if(ci>0){S.cats.unshift(S.cats.splice(ci,1)[0]);save()}SK.type='expense';SK.category=v;SK.item='';SK.expr='';SK.note='';SK.date=today();SK.time=nowTime();SK.pay='';SK.merchant='';SK.calcOpen=false;SK.editId=null;openSheet('quick');return}
  if(a==='edittxn'){const t=S.txns.find(x=>x.id===v);if(!t)return;
   const note=t.item&&t.note&&t.item!==t.note?t.item+' · '+t.note:(t.note||t.item||'');
   Object.assign(SK,{type:t.type,category:t.category||'其他',item:'',expr:String(t.amount||''),note,date:t.date,time:t.time||'',pay:t.pay||'',merchant:t.merchant||'',dateEdit:false,payOpen:false,merchOpen:false,calcOpen:false,editId:t.id});openSheet('edit');return}
