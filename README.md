@@ -4,7 +4,7 @@
 
 ## 在线体验
 
-https://pocket-ledger-10539.app.workbuddy.host/?sharecode=3EIOAA2CW7
+https://xianglongfly.github.io/pocket-ledger/
 
 iPhone：Safari 打开链接 → 分享 → 添加到主屏幕，之后从桌面图标打开。
 
