@@ -223,6 +223,10 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){S=
   delete S.cfg;delete S.chat;
   save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('存储空间不足')}}
+function backupDue(){if(!S.txns.length)return false;const last=S.lastBackupAt||0,snooze=S.backupSnoozeUntil||0;
+ if(Date.now()<snooze)return false;
+ if(!last)return S.txns.length>=20;
+ return Date.now()-last>30*864e5}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(n){const v=Number(n)||0;return '¥'+v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -286,8 +290,8 @@ function render(){
 function viewHome(){
  const r=range('月',0),ts=S.txns.filter(t=>inRange(t,r));
  const inc=sum(ts,'income'),out=sum(ts,'expense');
- const recent=[...S.txns].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id)).slice(0,8);
- return `<div class="card"><div class="row"><div><div class="small muted">本月支出</div><div class="big" style="margin-top:4px">${fmt(out)}</div></div>
+ const recent=[...S.txns].sort((a,b)=>(b.date+(b.time||'')+String(b.createdAt||0).padStart(14,'0')).localeCompare(a.date+(a.time||'')+String(a.createdAt||0).padStart(14,'0'))).slice(0,8);
+ return `${backupDue()?`<div class="card tight" style="border-color:var(--accent)"><div class="row"><span class="small">账目只存在本机，建议导出 JSON 备份</span><span><button class="btn soft sm" data-act="export" data-v="json">备份</button> <button class="btn ghost sm" data-act="snoozebackup">稍后</button></span></div></div>`:''}<div class="card"><div class="row"><div><div class="small muted">本月支出</div><div class="big" style="margin-top:4px">${fmt(out)}</div></div>
    <div style="text-align:right"><div class="small muted">本月收入</div><div style="font-size:17px;font-weight:600;color:var(--green);margin-top:6px">${fmt(inc)}</div></div></div>
    <div class="divider"></div><div class="row small"><span class="muted">结余</span><span style="font-weight:600">${fmt(inc-out)}</span></div></div>
   <div class="card tight"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">快速记一笔</b><span class="small muted">点类别 → 选细项 → 输金额</span></div>
@@ -304,7 +308,7 @@ function txnRow(t){
    <div class="amt ${t.type==='income'?'in':'out'}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</div></div>`;
 }
 function viewList(){
- let ts=[...S.txns].sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+ let ts=[...S.txns].sort((a,b)=>(b.date+(b.time||'')+String(b.createdAt||0).padStart(14,'0')).localeCompare(a.date+(a.time||'')+String(a.createdAt||0).padStart(14,'0')));
  const q=ui.search.trim().toLowerCase();
  if(q)ts=ts.filter(t=>[t.category,t.item,t.note,t.pay,t.date,String(t.amount)].join(' ').toLowerCase().includes(q));
  const g={};ts.forEach(t=>{(g[t.date]=g[t.date]||[]).push(t)});
@@ -352,9 +356,11 @@ function viewStat(){
 function drawCharts(){
  const d=statData();if(chartA){chartA.destroy();chartA=null}if(chartB){chartB.destroy();chartB=null}
  const labels=[],outs=[],incs=[],r=d.r;
+ if(ui.period==='年'){for(let m=1;m<=12;m++){const mm=String(m).padStart(2,'0');labels.push(m+'月');
+   const mt=d.ts.filter(t=>t.date.slice(5,7)===mm);outs.push(sum(mt,'expense'));incs.push(sum(mt,'income'))}}
  const a=new Date(r.start+'T00:00:00'),b=new Date(r.end+'T00:00:00');
  let cur=new Date(a),guard=0;
- while(cur<=b&&guard++<380){
+ while(ui.period!=='年'&&cur<=b&&guard++<380){
   const key=ds(cur);labels.push(ui.period==='年'?((cur.getMonth()+1)+'月'):(ui.period==='日'||ui.period==='周'?key.slice(5):key.slice(8)+'日'));
   const day=d.ts.filter(t=>t.date===key);outs.push(sum(day,'expense'));incs.push(sum(day,'income'));
   cur.setDate(cur.getDate()+1);
@@ -580,16 +586,20 @@ function doImport(){
   else if(item){const c=catOf(cat);if(!(c.items||[]).includes(item))c.items.push(item)}
  });
  if(!out.length){toast('没有识别出有效金额，请检查列对应');return}
- S.txns.push(...out);save();closeSheet();render();toast('成功导入 '+out.length+' 笔账目');
+ const keyOf=t=>[t.date,t.amount,t.category,t.item||'',t.note||''].join('|');
+ const seen=new Set(S.txns.map(keyOf));let skipped=0;
+ const fresh=out.filter(t=>{const k=keyOf(t);if(seen.has(k)){skipped++;return false}seen.add(k);return true});
+ S.txns.push(...fresh);save();closeSheet();render();
+ toast('成功导入 '+fresh.length+' 笔'+(skipped?'，跳过重复 '+skipped+' 笔':''));
 }
 function SK_TYPE(cat,note){const s=String(cat)+String(note);return /收入|工资|奖金|理财|报销|退款|兼职/.test(s)?'income':'expense'}
 function exportData(kind){
  if(!S.txns.length){toast('还没有账目可导出');return}
  const rows=S.txns.map(t=>({'日期':t.date,'时间':t.time||'','收支类型':t.type==='income'?'收入':'支出','类别':t.category||'','细项':t.item||'','金额':t.type==='income'?Number(t.amount):-Number(t.amount),'备注':t.note||'','支付方式':t.pay||''}));
  const name='小账本_'+today();
- if(kind==='json'){dl(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),name+'.json');return}
+ if(kind==='json'){S.lastBackupAt=Date.now();save();dl(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),name+'.json');render();return}
  if(kind==='csv'){
-  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const q=v=>{let x=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
   const csv='\ufeff'+[Object.keys(rows[0]).map(q).join(',')].concat(rows.map(r=>Object.values(r).map(q).join(','))).join('\r\n');
   dl(new Blob([csv],{type:'text/csv;charset=utf-8'}),name+'.csv');return}
  const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'账目');
@@ -765,7 +775,8 @@ document.addEventListener('click',e=>{
   if(!cs.length){toast('至少保留一个类别');return}
   S.cats=cs;ui.cats='';save();render();toast('类别已保存');return}
  if(a==='loadcats'){ui.cats='';render();toast('已重置为当前类别');return}
- if(a==='export'){exportData(v);return}
+ if(a==='snoozebackup'){S.backupSnoozeUntil=Date.now()+7*864e5;save();render();return}
+  if(a==='export'){exportData(v);return}
  if(a==='importjson'){document.getElementById('filejson').click();return}
  if(a==='doimport'){doImport();return}
  if(a==='wipe'){if(confirm('确定清空全部 '+S.txns.length+' 笔账目？建议先导出备份。')){S.txns=[];save();render();toast('已清空')}return}
@@ -787,13 +798,19 @@ document.addEventListener('change',e=>{
  if(e.target.dataset.inp==='sktime'){SK.time=e.target.value;drawSheet();return}
  if(e.target.id==='fileimp'){handleFile(e.target.files[0]);e.target.value='';return}
  if(e.target.id==='filejson'){const f=e.target.files[0];if(!f)return;const rd=new FileReader();
-  rd.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(!Array.isArray(d.txns))throw new Error('格式不对');
-   S.txns=d.txns;if(d.cats)S.cats=d.cats;if(Array.isArray(d.pays))S.pays=d.pays;save();render();toast('备份已恢复，共 '+d.txns.length+' 笔')}
-   catch(err){toast('导入失败：'+err.message)}};rd.readAsText(f);e.target.value='';return}
+  rd.onload=ev=>{try{const d=JSON.parse(ev.target.result);
+    if(!d||!Array.isArray(d.txns))throw new Error('格式不对：缺少账目列表');
+    const bad=d.txns.findIndex(t=>!t||typeof t!=='object'||!/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')||isNaN(new Date(t.date))||!(Number(t.amount)>0)||!['income','expense'].includes(t.type));
+    if(bad>=0)throw new Error('第 '+(bad+1)+' 笔账目数据不合法，已取消导入');
+    if(d.cats&&!Array.isArray(d.cats))throw new Error('类别数据不合法');
+    if(!confirm('导入将覆盖现有 '+S.txns.length+' 笔账目，恢复为备份中的 '+d.txns.length+' 笔。确定继续？'))return;
+    S.txns=d.txns.map(t=>({id:t.id||uid(),date:t.date,time:String(t.time||''),type:t.type,category:String(t.category||'其他'),item:String(t.item||''),amount:Math.round(Number(t.amount)*100)/100,note:String(t.note||''),pay:String(t.pay||''),createdAt:t.createdAt||Date.now()}));
+    if(d.cats)S.cats=d.cats;if(Array.isArray(d.pays)&&d.pays.length)S.pays=d.pays.map(String);
+    S.lastBackupAt=Date.now();save();render();toast('备份已恢复，共 '+d.txns.length+' 笔')}
+    catch(err){toast('导入失败：'+err.message)}};rd.readAsText(f);e.target.value='';return}
 });
 document.getElementById('sheetbg').addEventListener('click',e=>{if(e.target.id==='sheetbg')closeSheet()});
-try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{})}catch(e){}
-if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(e){}
 load();render();
 
 </script>

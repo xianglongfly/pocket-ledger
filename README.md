@@ -23,10 +23,14 @@ iPhone：Safari 打开链接 → 分享 → 添加到主屏幕，之后从桌面
 
 - `index.html`：完整单文件应用（图标、Chart.js、SheetJS 已内联，零外部依赖）
 - `manifest.json`、`icon.png`、`icon512.png`：PWA 清单与图标
-- `sw.js`：旧版 Service Worker（应用内已自动注销）
+- `sw.js`：Service Worker，缓存应用本体支持离线打开
 - `vendor/`：内联库的原始文件备份
 
 ## 版本
+
+### v1.1.0（2026-12-27）
+
+数据安全与离线修复：JSON 导入校验与覆盖确认、备份提醒、Service Worker 离线缓存、Excel/CSV 导入去重、CSV 公式注入防护、账目排序与年统计图表修复。
 
 ### v1.0.0（2026-12-27）
 
