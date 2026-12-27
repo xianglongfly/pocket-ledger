@@ -29,12 +29,41 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 button{cursor:pointer;border:none;background:none}
 input,textarea,select{outline:none}
 .wrap{max-width:480px;margin:0 auto;min-height:100vh;position:relative}
-.top{padding:calc(var(--sat) + 14px) 18px 8px;display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:10px}
+.top{padding:calc(var(--sat) + 14px) 18px 8px;display:flex;align-items:center;justify-content:space-between;position:relative;min-height:74px}
+.brand{display:flex;align-items:center;gap:10px;padding-left:56px}
+#topact{position:relative;z-index:3}
 .mao{width:46px;height:46px;flex-shrink:0}
-.mao svg{width:100%;height:100%;display:block}
+.mao img{width:100%;height:100%;display:block}
+#mao{position:absolute;left:18px;top:calc(var(--sat) + 12px);z-index:2;cursor:pointer;animation:maoWalk 16s ease-in-out infinite}
+#mao .mao-in{animation:maoBob 1.6s ease-in-out infinite;transform-origin:50% 85%}
+#mao .bubble{position:absolute;left:40px;top:-8px;background:#fff;border:1px solid #f3d9bd;color:var(--accent-dark);
+  font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap;opacity:0;transform:translateY(4px) scale(.9);
+  transition:opacity .18s,transform .18s;pointer-events:none;box-shadow:0 3px 10px rgba(238,123,48,.16);z-index:4}
+#mao .bubble.show{opacity:1;transform:translateY(0) scale(1)}
+#mao .prop{position:absolute;right:-16px;top:-20px;font-size:24px;opacity:0;pointer-events:none}
+#mao .prop.go{animation:propFloat 1.5s ease-out}
+@keyframes maoWalk{0%,12%{left:18px}46%,58%{left:calc(100% - 64px)}92%,100%{left:18px}}
+@keyframes maoBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes propFloat{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-26px) scale(1.25) rotate(12deg)}}
+.act-bounce{animation:actBounce .7s ease}
+.act-spin{animation:actSpin .8s ease}
+.act-wiggle{animation:actWiggle .7s ease}
+.act-jump{animation:actJump .75s ease}
+.act-shake{animation:actShake .6s ease}
+.act-nod{animation:actNod .7s ease}
+.act-wave{animation:actWave .8s ease}
+.act-blink{animation:actBlink .5s ease}
+@keyframes actBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-14px) scale(1.06)}65%{transform:translateY(2px) scale(.96,1.04)}}
+@keyframes actSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@keyframes actWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-13deg)}55%{transform:rotate(11deg)}80%{transform:rotate(-6deg)}}
+@keyframes actJump{0%,100%{transform:translateY(0)}45%{transform:translateY(-18px) rotate(-6deg)}70%{transform:translateY(0) scale(1.05,.92)}}
+@keyframes actShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+@keyframes actNod{0%,100%{transform:rotate(0) translateY(0)}40%{transform:rotate(7deg) translateY(4px)}70%{transform:rotate(-3deg)}}
+@keyframes actWave{0%,100%{transform:rotate(0)}30%{transform:rotate(-16deg) translateY(-4px)}60%{transform:rotate(13deg)}}
+@keyframes actBlink{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.82)}}
+@media (prefers-reduced-motion:reduce){#mao,#mao .mao-in{animation:none}}
 .mao-sm{width:34px;height:34px;flex-shrink:0}
-.mao-sm svg{width:100%;height:100%;display:block}
+.mao-sm img{width:100%;height:100%;display:block}
 .sheet-title{display:flex;align-items:center;gap:9px;margin-bottom:14px}
 .sheet-title h2{margin:0}
 .top h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.3px}
@@ -72,6 +101,9 @@ input,textarea,select{outline:none}
 .tab svg{width:21px;height:21px;stroke-width:1.7}
 .tab.on{color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.quick-chips{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.quick-chips::-webkit-scrollbar{display:none}
+.quick-chips .chip{flex:0 0 auto;padding:11px 20px;font-size:15px;min-height:44px;border-radius:14px}
 .chip{padding:9px 14px;border-radius:999px;background:var(--card);border:.5px solid var(--line);font-size:14px;min-height:38px;display:inline-flex;align-items:center}
 .chip.on{background:var(--accent-soft);color:var(--accent-dark);border-color:var(--accent);font-weight:600}
 .chip.sm{padding:6px 11px;font-size:13px;min-height:32px}
@@ -106,13 +138,16 @@ textarea.field{resize:vertical;min-height:76px;line-height:1.5}
 .expr .side{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
 .expr .clr{font-size:12px;color:var(--accent-dark);background:var(--accent-soft);border-radius:8px;padding:6px 10px;white-space:nowrap}
 .expr .clr.on{background:var(--accent);color:#fff}
-.meta-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.meta-row{display:grid;grid-template-columns:minmax(0,1.25fr) auto minmax(0,1fr);gap:7px;align-items:center;margin-bottom:10px}
 .meta-chip{flex:1;min-width:0;background:var(--card);border:.5px solid var(--line);border-radius:10px;
-  padding:9px 11px;min-height:40px;text-align:left;font-size:13px;display:flex;align-items:center;gap:6px;
+  padding:9px 9px;min-height:40px;text-align:left;font-size:12px;display:flex;align-items:center;gap:5px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta-chip .k{color:var(--mut);font-size:11px;flex-shrink:0}
 .meta-chip .val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.meta-chip.pay{flex:0 1 auto;max-width:46%;background:var(--accent-soft);border-color:#f3cf9f}
+.meta-chip.merch{background:#fff7e8;border-color:#f0dcb2}
+.meta-chip.merch .k{color:#b07d1e}
+.meta-chip.merch .val{color:#8a5f10;font-weight:600}
+.meta-chip.pay{background:var(--accent-soft);border-color:#f3cf9f}
 .meta-chip.pay .k{color:var(--accent-dark)}
 .meta-chip.pay .val{color:var(--accent-dark);font-weight:600}
 .meta-chip.muted .val{color:var(--accent-dark);font-weight:500}
@@ -132,8 +167,8 @@ textarea.field{resize:vertical;min-height:76px;line-height:1.5}
 .hint-line{font-size:11px;color:var(--mut);line-height:1.6;margin-top:6px}
 .txn{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:.5px solid var(--line)}
 .txn:last-child{border-bottom:none}
-.dot{width:38px;height:38px;border-radius:13px;display:flex;align-items:center;justify-content:center;
-  font-size:14px;font-weight:600;flex-shrink:0;background:var(--accent-soft);color:var(--accent)}
+.dot{min-width:46px;height:38px;padding:0 8px;border-radius:13px;display:flex;align-items:center;justify-content:center;white-space:nowrap;
+  font-size:12px;font-weight:600;flex-shrink:0;background:var(--accent-soft);color:var(--accent)}
 .txn .info{flex:1;min-width:0}
 .txn .t1{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .txn .t2{font-size:11px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -154,6 +189,19 @@ canvas{width:100%!important}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--mut);margin-top:8px}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal .wd{text-align:center;font-size:11px;color:var(--mut);padding:2px 0}
+.cal .day{background:#fffaf3;border:.5px solid var(--line);border-radius:10px;min-height:52px;padding:4px 2px;text-align:center;cursor:pointer}
+.cal .day.blank{background:none;border:none;cursor:default}
+.cal .day.today{border-color:var(--accent);background:var(--accent-soft)}
+.cal .day .dn{font-size:12px;font-weight:600}
+.cal .day .do{font-size:9px;color:var(--accent-dark);line-height:1.35;word-break:break-all}
+.cal .day .di{font-size:9px;color:var(--green);line-height:1.35;word-break:break-all}
+.cal-y{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.cal-y .day{background:#fffaf3;border:.5px solid var(--line);border-radius:12px;padding:9px 4px;text-align:center;cursor:pointer}
+.cal-y .day .dn{font-size:13px;font-weight:600;margin-bottom:3px}
+.cal-y .day .do{font-size:10px;color:var(--accent-dark)}
+.cal-y .day .di{font-size:10px;color:var(--green)}
 </style>
 </head>
 <body>
@@ -224,14 +272,17 @@ const DEF_CATS=[
  {name:'其他',items:['杂项']}
 ];
 const DEF_PAYS=['现金','银行卡','支付宝','微信','ApplePay','云闪付'];
+const DEF_MERCHS=['淘宝','天猫','京东','拼多多','饿了么','美团','大众点评','抖音','线下门店','超市'];
 let S=null, page='home', toastT=null, chartA=null, chartB=null;
 const ui={search:'',period:'月',offset:0,statCat:'',statItem:'',cats:'',map:null,impRows:null,impHead:null,impName:''};
 
-function blank(){return{txns:[],cats:JSON.parse(JSON.stringify(DEF_CATS)),pays:DEF_PAYS.slice()}}
+function blank(){return{txns:[],cats:JSON.parse(JSON.stringify(DEF_CATS)),pays:DEF_PAYS.slice(),merchants:DEF_MERCHS.slice()}}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){S=blank()}
   if(!S.cats)S.cats=JSON.parse(JSON.stringify(DEF_CATS));if(!S.txns)S.txns=[];
   if(!Array.isArray(S.pays)||!S.pays.length)S.pays=DEF_PAYS.slice();
   S.pays=S.pays.map(x=>String(x).trim()).filter(Boolean);
+  if(!Array.isArray(S.merchants)||!S.merchants.length)S.merchants=DEF_MERCHS.slice();
+  S.merchants=S.merchants.map(x=>String(x).trim()).filter(Boolean);
   delete S.cfg;delete S.chat;
   save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('存储空间不足')}}
@@ -243,6 +294,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(n){const v=Number(n)||0;return '¥'+v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function fmt0(n){const v=Number(n)||0;return '¥'+Math.round(v).toLocaleString('zh-CN')}
+function fmtC(n){const v=Math.round(Number(n)||0);if(!v)return '';return Math.abs(v)>=10000?(v/10000).toFixed(1).replace(/\.0$/,'')+'万':String(v)}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1900)}
 function ds(d){const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function today(){return ds(new Date())}
@@ -288,8 +340,33 @@ const ICONS={
 const TABS=[['home','首页'],['list','明细'],['stat','统计'],['set','设置']];
 function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(([k,n])=>
  `<button class="tab ${page===k?'on':''}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${n}</button>`).join('')}
+const MAO_FACES=[
+ ['💵','给你钞票！','act-bounce'],['🎉','开心中奖啦！','act-spin'],['🧧','红包拿来~','act-wiggle'],
+ ['💰','钱袋子鼓鼓的','act-jump'],['📈','涨涨涨！','act-jump'],['🪙','金币哗啦啦','act-shake'],
+ ['🐷','存钱罐喂饱啦','act-nod'],['💳','刷卡要理性哦','act-wave'],['🎁','省钱小能手','act-bounce'],
+ ['✨','财运到！','act-spin']];
+let maoIdx=-1,maoTimer=null;
+function maoPlay(face){
+ const wrap=document.getElementById('mao');if(!wrap)return;
+ const inner=wrap.querySelector('.mao-in'),bub=wrap.querySelector('.bubble'),prop=wrap.querySelector('.prop');
+ if(!inner||!bub||!prop)return;
+ bub.textContent=face[0]+' '+face[1];bub.classList.add('show');
+ prop.textContent=face[0];prop.classList.remove('go');void prop.offsetWidth;prop.classList.add('go');
+ inner.classList.remove('act-bounce','act-spin','act-wiggle','act-jump','act-shake','act-nod','act-wave','act-blink');
+ void inner.offsetWidth;inner.classList.add(face[2]);
+ clearTimeout(maoTimer);maoTimer=setTimeout(()=>bub.classList.remove('show'),2200);
+}
+function maoInit(){
+ const wrap=document.getElementById('mao');if(!wrap||wrap.dataset.ready)return;
+ wrap.dataset.ready='1';
+ wrap.innerHTML='<div class="mao-in">'+MAO+'</div><span class="bubble"></span><span class="prop"></span>';
+ wrap.title='点我玩';
+ wrap.addEventListener('click',()=>{maoIdx=(maoIdx+1)%MAO_FACES.length;maoPlay(MAO_FACES[maoIdx])});
+ const idle=[['👋','嗨~','act-wave'],['😉','眨个眼','act-blink'],['🙂','点点头','act-nod'],['😜','调皮一下','act-wiggle']];
+ setInterval(()=>{if(document.hidden||Math.random()<0.45)return;maoPlay(idle[Math.floor(Math.random()*idle.length)])},7000);
+}
 function render(){
- const maoEl=document.getElementById('mao');if(maoEl&&!maoEl.innerHTML)maoEl.innerHTML=MAO;
+ maoInit();
  renderTabs();
  const titles={home:'小账本',list:'账目明细',stat:'统计',set:'设置'};
  document.getElementById('ttl').textContent=titles[page];
@@ -309,7 +386,7 @@ function viewHome(){
    <div style="text-align:right"><div class="small muted">本月收入</div><div style="font-size:17px;font-weight:600;color:var(--green);margin-top:6px">${fmt(inc)}</div></div></div>
    <div class="divider"></div><div class="row small"><span class="muted">结余</span><span style="font-weight:600">${fmt(inc-out)}</span></div></div>
   <div class="card tight"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">快速记一笔</b><span class="small muted">点类别 → 输金额</span></div>
-   <div class="chips">${S.cats.slice(0,9).map(c=>`<button class="chip sm" data-act="quick" data-lp="cat" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>
+   <div class="quick-chips">${S.cats.map(c=>`<button class="chip" data-act="quick" data-lp="cat" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>
    <div class="hint-line">小提示：长按类别可编辑；具体内容写在备注里，下次点选就能复用</div></div>
   <div class="card tight"><div class="row" style="margin-bottom:6px"><b style="font-size:14px">最近账目</b><button class="small" style="color:var(--accent)" data-act="tab" data-v="list">全部 →</button></div>
    ${recent.length?recent.map(txnRow).join(''):`<div class="empty"><div class="mao" style="margin:0 auto 8px">${MAO}</div>还没有账目，点右下角 + 开始记一笔</div>`}</div>`;
@@ -317,17 +394,17 @@ function viewHome(){
 function txnRow(t){
  const c=catOf(t.category);const i=S.cats.findIndex(x=>x.name===t.category);
  return `<div class="txn" data-act="edittxn" data-v="${t.id}">
-   <div class="dot" style="background:${colorFor(i<0?8:i)}1f;color:${colorFor(i<0?8:i)}">${esc((t.note||t.item||t.category||'账').slice(0,1))}</div>
-   <div class="info"><div class="t1">${esc(t.note||t.item||t.category||'未分类')}</div><div class="t2">${esc(t.category||'')} · ${esc(dateLabel(t.date))}${t.pay?' · '+esc(t.pay):''}</div></div>
+   <div class="dot" style="background:${colorFor(i<0?8:i)}1f;color:${colorFor(i<0?8:i)}">${esc(t.category||'未分类')}</div>
+   <div class="info"><div class="t1">${esc(t.note||t.item||t.category||'未分类')}</div><div class="t2">${esc(dateLabel(t.date))}${t.merchant?' · '+esc(t.merchant):''}${t.pay?' · '+esc(t.pay):''}</div></div>
    <div class="amt ${t.type==='income'?'in':'out'}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</div></div>`;
 }
 function viewList(){
  let ts=[...S.txns].sort((a,b)=>(b.date+(b.time||'')+String(b.createdAt||0).padStart(14,'0')).localeCompare(a.date+(a.time||'')+String(a.createdAt||0).padStart(14,'0')));
  const q=ui.search.trim().toLowerCase();
- if(q)ts=ts.filter(t=>[t.category,t.item,t.note,t.pay,t.date,String(t.amount)].join(' ').toLowerCase().includes(q));
+ if(q)ts=ts.filter(t=>[t.category,t.item,t.note,t.merchant,t.pay,t.date,String(t.amount)].join(' ').toLowerCase().includes(q));
  const g={};ts.forEach(t=>{(g[t.date]=g[t.date]||[]).push(t)});
  const days=Object.keys(g).sort((a,b)=>b.localeCompare(a));
- return `<input class="field" placeholder="搜索类别 / 备注 / 金额" value="${esc(ui.search)}" data-inp="search" style="margin-bottom:12px">
+ return `<input class="field" placeholder="搜索类别 / 备注 / 商户 / 金额" value="${esc(ui.search)}" data-inp="search" style="margin-bottom:12px">
   ${days.length?days.map(d=>{const arr=g[d],o=sum(arr,'expense'),ic=sum(arr,'income');
    return `<div class="dayhdr"><span>${esc(dateLabel(d))}</span><span>支出 ${fmt0(o)}${ic?' · 收入 '+fmt0(ic):''}</span></div>
    <div class="card tight">${arr.map(txnRow).join('')}</div>`}).join(''):
@@ -343,6 +420,31 @@ function statData(){
  const filtered=ui.statItem?ts.filter(t=>(t.note||t.item||'未填备注')===ui.statItem&&(t.category||'未分类')===ui.statCat):[];
  return{r,ts,inc,out,cats,byItem,filtered};
 }
+function calHTML(d){
+ const r=d.r;
+ const amt=(arr)=>({o:sum(arr,'expense'),i:sum(arr,'income')});
+ if(ui.period==='年'){
+  const y=r.start.slice(0,4);let cells='';
+  for(let m=1;m<=12;m++){const mm=String(m).padStart(2,'0');
+   const a=amt(d.ts.filter(t=>t.date.slice(5,7)===mm));
+   cells+=`<div class="day" data-act="calmonth" data-v="${y}-${mm}"><div class="dn">${m}月</div>${a.o?`<div class="do">支 ${fmtC(a.o)}</div>`:''}${a.i?`<div class="di">收 ${fmtC(a.i)}</div>`:''}${!a.o&&!a.i?'<div class="do" style="color:var(--mut)">—</div>':''}</div>`}
+  return `<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">每月账目</b><span class="small muted">点月份看当月</span></div><div class="cal-y">${cells}</div></div>`;
+ }
+ if(ui.period==='日'){
+  const a=amt(d.ts);
+  return `<div class="card"><b style="font-size:14px">当日账目</b><div class="row small" style="margin-top:8px"><span class="muted">${esc(dateLabel(r.start))} · 共 ${d.ts.length} 笔</span><span>支出 <b style="color:var(--accent-dark)">${fmt(a.o)}</b>${a.i?' · 收入 <b style="color:var(--green)">'+fmt(a.i)+'</b>':''}</span></div>
+  ${d.ts.length?d.ts.map(txnRow).join(''):'<div class="empty" style="padding:18px">这天还没有账目</div>'}</div>`;
+ }
+ // 周 / 月：日历格
+ const start=new Date(r.start+'T00:00:00'),end=new Date(r.end+'T00:00:00');
+ let cells=['一','二','三','四','五','六','日'].map(w=>`<div class="wd">周${w}</div>`).join('');
+ if(ui.period==='月'){const lead=(start.getDay()+6)%7;for(let k=0;k<lead;k++)cells+='<div class="day blank"></div>'}
+ for(let cur=new Date(start);cur<=end;cur.setDate(cur.getDate()+1)){
+  const key=ds(cur),a=amt(d.ts.filter(t=>t.date===key));
+  cells+=`<div class="day ${key===today()?'today':''}" data-act="calday" data-v="${key}"><div class="dn">${cur.getDate()}</div>${a.o?`<div class="do">-${fmtC(a.o)}</div>`:''}${a.i?`<div class="di">+${fmtC(a.i)}</div>`:''}</div>`;
+ }
+ return `<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">${ui.period==='月'?'每日账目':'本周每日账目'}</b><span class="small muted">橙色支出 · 绿色收入，点日期看当天</span></div><div class="cal">${cells}</div></div>`;
+}
 function viewStat(){
  const d=statData(),r=d.r;
  const max=d.cats.length?d.cats[0][1]:1;
@@ -354,6 +456,7 @@ function viewStat(){
    <div class="metric"><div class="lb">支出</div><div class="vl" style="color:var(--red)">${fmt0(d.out)}</div></div>
    <div class="metric"><div class="lb">收入</div><div class="vl" style="color:var(--green)">${fmt0(d.inc)}</div></div>
    <div class="metric"><div class="lb">结余</div><div class="vl">${fmt0(d.inc-d.out)}</div></div></div>
+  ${calHTML(d)}
   <div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">分类支出</b><span class="small muted">共 ${d.ts.filter(t=>t.type==='expense').length} 笔</span></div>
    ${d.cats.length?d.cats.map(([k,v],i)=>`<div style="margin-bottom:11px" data-act="cat" data-v="${esc(k)}">
      <div class="row small" style="margin-bottom:5px"><span>${esc(k)} ${ui.statCat===k?'· 展开':''}</span><span style="font-weight:600">${fmt(v)}</span></div>
@@ -363,7 +466,7 @@ function viewStat(){
   ${ui.statItem?`<div class="card"><div class="row" style="margin-bottom:8px"><b style="font-size:14px">${esc(ui.statItem)} · 明细</b><button class="small" style="color:var(--accent)" data-act="item" data-v="">收起</button></div>
     <div class="small muted" style="margin-bottom:6px">合计 ${fmt(sum(d.filtered,'expense'))} · ${d.filtered.length} 笔</div>
     ${d.filtered.map(txnRow).join('')||'<div class="small muted">无记录</div>'}</div>`:''}
-  <div class="card"><b style="font-size:14px">收支趋势</b><div style="position:relative;height:190px;margin-top:10px"><canvas id="chartTrend" role="img" aria-label="周期内收支趋势柱状图">趋势图</canvas></div>
+  <div class="card"><b style="font-size:14px">收支趋势 · 折线图</b><div style="position:relative;height:190px;margin-top:10px"><canvas id="chartTrend" role="img" aria-label="周期内收支趋势折线图">趋势图</canvas></div>
    <div class="legend"><span><i style="background:#ee7b30"></i>支出</span><span><i style="background:#12996f"></i>收入</span></div></div>
   <div class="card"><b style="font-size:14px">分类占比</b><div style="position:relative;height:210px;margin-top:10px"><canvas id="chartPie" role="img" aria-label="分类支出占比环形图">占比图</canvas></div></div>`;
 }
@@ -383,7 +486,7 @@ function drawCharts(){
   for(let i=0;i<labels.length;i+=step){L.push(labels[i]);O.push(outs.slice(i,i+step).reduce((x,y)=>x+y,0));I.push(incs.slice(i,i+step).reduce((x,y)=>x+y,0))}
   labels.length=0;labels.push(...L);outs.length=0;outs.push(...O);incs.length=0;incs.push(...I)}
  const ce=document.getElementById('chartTrend');
- if(ce)chartA=new Chart(ce,{type:'bar',data:{labels,datasets:[{label:'支出',data:outs,backgroundColor:'#ee7b30',borderRadius:3},{label:'收入',data:incs,backgroundColor:'#12996f',borderRadius:3}]},
+ if(ce)chartA=new Chart(ce,{type:'line',data:{labels,datasets:[{label:'支出',data:outs,borderColor:'#ee7b30',backgroundColor:'rgba(238,123,48,.12)',fill:true,tension:.35,pointRadius:2.5,pointBackgroundColor:'#ee7b30',borderWidth:2},{label:'收入',data:incs,borderColor:'#12996f',backgroundColor:'rgba(18,153,111,.10)',fill:true,tension:.35,pointRadius:2.5,pointBackgroundColor:'#12996f',borderWidth:2}]},
   options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8b95a1',font:{size:10},maxTicksLimit:8},grid:{display:false}},y:{ticks:{color:'#8b95a1',font:{size:10}},grid:{color:'#e7eaee'}}}}});
  const cp=document.getElementById('chartPie');
  if(cp)chartB=new Chart(cp,{type:'doughnut',data:{labels:d.cats.map(x=>x[0]),datasets:[{data:d.cats.map(x=>x[1]),backgroundColor:d.cats.map((_,i)=>colorFor(i)),borderWidth:0}]},
@@ -392,7 +495,7 @@ function drawCharts(){
 function viewSet(){
  return `
   <div class="card"><b style="font-size:14px">类别</b><div class="small muted" style="margin:6px 0 10px">长按类别即可编辑、增加或删除；具体内容记在备注里，不用再分细项。</div>
-   <div class="grid2" style="margin-bottom:10px"><button class="btn soft sm" data-act="opencatmgr">管理类别</button><button class="btn soft sm" data-act="openpaymgr">管理支付方式</button></div>
+   <div class="grid3" style="margin-bottom:10px"><button class="btn soft sm" data-act="opencatmgr">管理类别</button><button class="btn soft sm" data-act="openmerchmgr">管理商户</button><button class="btn soft sm" data-act="openpaymgr">管理支付方式</button></div>
    <div class="small muted" style="margin:6px 0 10px">批量编辑：每行一个类别名。</div>
    <textarea class="field" data-inp="cats" style="min-height:140px;font-size:13px">${esc(ui.cats||S.cats.map(x=>x.name).join('\n'))}</textarea>
    <div class="grid2" style="margin-top:10px"><button class="btn ghost sm" data-act="loadcats">重置编辑框</button><button class="btn sm" data-act="savecats">保存类别</button></div></div>
@@ -411,13 +514,14 @@ function viewSet(){
 
 /* ---------- 记账面板 ---------- */
 let sheetMode=null;
-const SK={type:'expense',category:'',item:'',expr:'',note:'',date:today(),time:nowTime(),pay:'',dateEdit:false,payOpen:false,calcOpen:false,editId:null};
+const SK={type:'expense',category:'',item:'',expr:'',note:'',date:today(),time:nowTime(),pay:'',merchant:'',dateEdit:false,payOpen:false,merchOpen:false,calcOpen:false,editId:null};
 const CM={cat:'',editItem:null,addingCat:false,newCat:'',newItem:'',returnMode:null};
 const PM={edit:null,newPay:'',returnMode:null};
+const MM={edit:null,newMerch:'',returnMode:null};
 function openSheet(mode){
  sheetMode=mode;
- if(mode==='new'){Object.assign(SK,{type:'expense',category:'',item:'',expr:'',note:'',date:today(),time:nowTime(),pay:'',dateEdit:false,payOpen:false,calcOpen:false,editId:null})}
- else if(mode==='quick'){SK.date=today();SK.time=nowTime();SK.expr='';SK.note='';SK.pay='';SK.dateEdit=false;SK.payOpen=false;SK.calcOpen=false;SK.editId=null}
+ if(mode==='new'){Object.assign(SK,{type:'expense',category:'',item:'',expr:'',note:'',date:today(),time:nowTime(),pay:'',merchant:'',dateEdit:false,payOpen:false,merchOpen:false,calcOpen:false,editId:null})}
+ else if(mode==='quick'){SK.date=today();SK.time=nowTime();SK.expr='';SK.note='';SK.pay='';SK.merchant='';SK.dateEdit=false;SK.payOpen=false;SK.merchOpen=false;SK.calcOpen=false;SK.editId=null}
  drawSheet();document.getElementById('sheetbg').classList.add('show');
 }
 function closeSheet(){document.getElementById('sheetbg').classList.remove('show');sheetMode=null;ui.map=null;ui.impRows=null}
@@ -427,6 +531,7 @@ function drawSheet(){
  else if(sheetMode==='map')el.innerHTML=sheetMap();
  else if(sheetMode==='catmgr')el.innerHTML=sheetCatMgr();
  else if(sheetMode==='paymgr')el.innerHTML=sheetPayMgr();
+ else if(sheetMode==='merchmgr')el.innerHTML=sheetMerchMgr();
 }
 function historyNotes(cat){
  const arr=S.txns.filter(t=>(!cat||t.category===cat)&&((t.note&&t.note.trim())||(t.item&&t.item.trim())))
@@ -453,9 +558,12 @@ function sheetTxn(){
    `<button class="chip sm ${SK.category===c.name?'on':''}" data-act="scat" data-lp="cat" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}
    <button class="chip sm" data-act="cmopenadd">+ 新类别</button></div>
  <div class="meta-row">
-   <button class="meta-chip" data-act="skdate" title="点击修改日期">📅 ${dateLabel(SK.date)}</button>
+   <button class="meta-chip merch ${SK.merchant?'':'muted'}" data-act="skmerch" data-lp="merch" title="点选商户，长按可编辑"><span class="k">商户</span><span class="val">${esc(SK.merchant||'选择商户')}</span></button>
+   <button class="meta-chip" data-act="skdate" title="点击修改日期">📅 ${dateLabel(SK.date).slice(5)}</button>
    <button class="meta-chip pay ${SK.pay?'':'muted'}" data-act="skpay" data-lp="pay" title="点选支付方式，长按可编辑"><span class="k">支付</span><span class="val">${esc(SK.pay||'选择方式')}</span></button>
  </div>
+ ${SK.merchOpen?`<div class="pay-pick"><div class="hd"><span class="lbl" style="margin:0">商户 · 长按可编辑</span><button class="small" style="color:var(--accent-dark)" data-act="openmerchmgr">管理自定义</button></div>
+   <div class="chips"><button class="chip sm ${!SK.merchant?'on':''}" data-act="skmerchsel" data-v="">不指定</button>${S.merchants.map(m=>`<button class="chip sm ${SK.merchant===m?'on':''}" data-act="skmerchsel" data-lp="merch" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>`:''}
  ${SK.dateEdit?`<div class="meta-edit"><input type="date" class="field" data-inp="skdate" value="${esc(SK.date)}"><button class="btn ghost sm" data-act="sktoday">今天</button></div>`:''}
  ${SK.payOpen?`<div class="pay-pick"><div class="hd"><span class="lbl" style="margin:0">支付方式 · 长按可编辑</span><button class="small" style="color:var(--accent)" data-act="openpaymgr">管理自定义</button></div>
    <div class="chips">${S.pays.map(p=>`<button class="chip sm ${SK.pay===p?'on':''}" data-act="skpaysel" data-lp="pay" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`:''}
@@ -516,6 +624,27 @@ function sheetPayMgr(){
  <button class="btn ghost sm block" style="margin-top:10px" data-act="pmreset">恢复默认支付方式</button>
  <div class="hint-line">删除支付方式不会影响已经记录的账目。</div>`;
 }
+function openMerchMgr(edit){
+ MM.returnMode=(sheetMode==='new'||sheetMode==='quick'||sheetMode==='edit')?sheetMode:null;
+ MM.edit=edit||null;MM.newMerch='';
+ sheetMode='merchmgr';drawSheet();document.getElementById('sheetbg').classList.add('show');
+}
+function sheetMerchMgr(){
+ return `<div class="grab"></div><h2>商户管理</h2>
+ <div class="small muted" style="margin-bottom:10px">长按商户可改名或删除，也可添加自定义商户。</div>
+ <div class="chips" style="margin-bottom:12px">${S.merchants.map(m=>
+   `<button class="chip sm ${MM.edit===m?'on':''}" data-act="mmpick" data-lp="mm" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+ ${MM.edit!=null?`<div class="card edit-box" style="margin-bottom:10px">
+   <label class="lbl">编辑商户</label>
+   <div class="row"><input class="field" data-inp="mmname" value="${esc(MM.edit)}"><button class="btn soft sm" data-act="mmsave">保存名称</button><button class="btn danger sm" data-act="mmdel">删除</button></div></div>`:''}
+ <label class="lbl">新增商户</label>
+ <div class="row"><input class="field" placeholder="如 盒马、山姆、楼下小店" data-inp="mmnew" value="${esc(MM.newMerch)}"><button class="btn sm" data-act="mmadd">添加</button></div>
+ <div class="${MM.returnMode?'grid2':''}" style="margin-top:14px">
+   ${MM.returnMode?`<button class="btn soft sm" data-act="backtotxn">返回记账</button>`:''}
+   <button class="btn ${MM.returnMode?'ghost':'block'} sm" data-act="close">完成</button></div>
+ <button class="btn ghost sm block" style="margin-top:10px" data-act="mmreset">恢复默认商户</button>
+ <div class="hint-line">删除商户不会影响已经记录的账目。</div>`;
+}
 function calcVal(e){
  if(!e)return 0;
  const s=e.replace(/×/g,'*').replace(/÷/g,'/').replace(/[^\d.+\-*/()]/g,'');
@@ -530,7 +659,7 @@ function calcVal(e){
 }
 function sheetMap(){
  const head=ui.impHead||[],rows=ui.impRows||[],m=ui.map||{};
- const fields=[['date','日期'],['category','类别'],['item','细项'],['amount','金额'],['note','备注'],['pay','支付方式'],['time','时间'],['type','收支类型'],['','忽略']];
+ const fields=[['date','日期'],['category','类别'],['item','细项'],['amount','金额'],['note','备注'],['merchant','商户'],['pay','支付方式'],['time','时间'],['type','收支类型'],['','忽略']];
  return `<div class="grab"></div><h2>导入账目 · 列对应</h2>
   <div class="small muted" style="margin-bottom:12px">文件：${esc(ui.impName)} · 共 ${rows.length} 行。已自动猜好列，可手动调整。</div>
   ${head.map((h,i)=>`<label class="lbl" style="margin-top:10px">第 ${i+1} 列：${esc(String(h)||'(空表头)')}</label>
@@ -557,7 +686,8 @@ function handleFile(f){
    ui.map={};
    ui.impHead.forEach((h,i)=>{
     const s=h.toLowerCase();
-    if(/支付方式|支付|付款|pay|方式/.test(s)&&ui.map.pay===undefined)ui.map[i]='pay';
+    if(/商户|商家|店铺|平台|merchant|shop/.test(s)&&ui.map.merchant===undefined)ui.map[i]='merchant';
+    else if(/支付方式|支付|付款|pay|方式/.test(s)&&ui.map.pay===undefined)ui.map[i]='pay';
     else if(/^时间|time|时刻/.test(s)&&ui.map.time===undefined)ui.map[i]='time';
     else if(/日期|date|日/.test(s)&&ui.map.date===undefined)ui.map[i]='date';
     else if(/金额|amount|价格|钱|支出|花费/.test(s)&&ui.map.amount===undefined)ui.map[i]='amount';
@@ -585,9 +715,11 @@ function doImport(){
   const item=String(g('item')||'').trim();
   const pay=String(g('pay')||'').trim();
   if(pay&&!S.pays.includes(pay))S.pays.push(pay);
+  const merchant=String(g('merchant')||'').trim();
+  if(merchant&&!S.merchants.includes(merchant))S.merchants.push(merchant);
   const note0=String(g('note')||'').trim();
   const note=item&&note0&&item!==note0?item+' · '+note0:(note0||item);
-  out.push({id:uid(),date:parseDate(g('date')),time:String(g('time')||'').trim(),type,category:cat,item:'',amount:amt,note,pay,createdAt:Date.now()});
+  out.push({id:uid(),date:parseDate(g('date')),time:String(g('time')||'').trim(),type,category:cat,item:'',amount:amt,note,merchant,pay,createdAt:Date.now()});
   if(!catOf(cat))S.cats.push({name:cat,items:[]});
  });
  if(!out.length){toast('没有识别出有效金额，请检查列对应');return}
@@ -600,7 +732,7 @@ function doImport(){
 function SK_TYPE(cat,note){const s=String(cat)+String(note);return /收入|工资|奖金|理财|报销|退款|兼职/.test(s)?'income':'expense'}
 function exportData(kind){
  if(!S.txns.length){toast('还没有账目可导出');return}
- const rows=S.txns.map(t=>({'日期':t.date,'收支类型':t.type==='income'?'收入':'支出','类别':t.category||'','金额':t.type==='income'?Number(t.amount):-Number(t.amount),'备注':t.note||t.item||'','支付方式':t.pay||''}));
+ const rows=S.txns.map(t=>({'日期':t.date,'收支类型':t.type==='income'?'收入':'支出','类别':t.category||'','金额':t.type==='income'?Number(t.amount):-Number(t.amount),'备注':t.note||t.item||'','商户':t.merchant||'','支付方式':t.pay||''}));
  const name='小账本_'+today();
  if(kind==='json'){S.lastBackupAt=Date.now();save();dl(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),name+'.json');render();return}
  if(kind==='csv'){
@@ -634,6 +766,7 @@ function handleLongPress(el){
  if(kind==='item'){openCatMgr(SK.category,v);return}
  if(kind==='cmitem'){CM.editItem=v;drawSheet();return}
  if(kind==='pay'||kind==='pm'){openPayMgr(kind==='pm'?v:(SK.pay||v));return}
+ if(kind==='merch'||kind==='mm'){openMerchMgr(kind==='mm'?v:(SK.merchant||v));return}
 }
 document.addEventListener('touchstart',e=>{const el=e.target.closest('[data-lp]');if(el)lpStart(el,e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
 document.addEventListener('touchmove',e=>{if(!lpEl)return;const t=e.touches[0];if(Math.abs(t.clientX-lpX)>10||Math.abs(t.clientY-lpY)>10)lpClear()},{passive:true});
@@ -652,10 +785,10 @@ document.addEventListener('click',e=>{
  const a=n.dataset.act,v=n.dataset.v;
  if(a==='tab'){page=v;ui.statCat='';ui.statItem='';render();return}
  if(a==='new'){openSheet('new');return}
- if(a==='quick'){SK.type='expense';SK.category=v;SK.item='';SK.expr='';SK.note='';SK.date=today();SK.time=nowTime();SK.pay='';SK.calcOpen=false;SK.editId=null;openSheet('quick');return}
+ if(a==='quick'){SK.type='expense';SK.category=v;SK.item='';SK.expr='';SK.note='';SK.date=today();SK.time=nowTime();SK.pay='';SK.merchant='';SK.calcOpen=false;SK.editId=null;openSheet('quick');return}
  if(a==='edittxn'){const t=S.txns.find(x=>x.id===v);if(!t)return;
   const note=t.item&&t.note&&t.item!==t.note?t.item+' · '+t.note:(t.note||t.item||'');
-  Object.assign(SK,{type:t.type,category:t.category||'其他',item:'',expr:String(t.amount||''),note,date:t.date,time:t.time||'',pay:t.pay||'',dateEdit:false,payOpen:false,calcOpen:false,editId:t.id});openSheet('edit');return}
+  Object.assign(SK,{type:t.type,category:t.category||'其他',item:'',expr:String(t.amount||''),note,date:t.date,time:t.time||'',pay:t.pay||'',merchant:t.merchant||'',dateEdit:false,payOpen:false,merchOpen:false,calcOpen:false,editId:t.id});openSheet('edit');return}
  if(a==='close'){closeSheet();return}
  if(a==='stype'){SK.type=v;SK.category='';SK.item='';drawSheet();return}
  if(a==='scat'){SK.category=v;SK.item='';drawSheet();return}
@@ -663,13 +796,15 @@ document.addEventListener('click',e=>{
  if(a==='key'){if(v==='AC')SK.expr='';else if(v==='⌫')SK.expr=SK.expr.slice(0,-1);else SK.expr+=v;drawSheet();return}
  if(a==='skdate'){SK.dateEdit=!SK.dateEdit;drawSheet();return}
  if(a==='sktoday'){SK.date=today();drawSheet();return}
- if(a==='skpay'){SK.payOpen=!SK.payOpen;drawSheet();return}
+ if(a==='skpay'){SK.payOpen=!SK.payOpen;if(SK.payOpen)SK.merchOpen=false;drawSheet();return}
+ if(a==='skmerch'){SK.merchOpen=!SK.merchOpen;if(SK.merchOpen)SK.payOpen=false;drawSheet();return}
+ if(a==='skmerchsel'){SK.merchant=v;SK.merchOpen=false;drawSheet();return}
  if(a==='skpaysel'){SK.pay=v;SK.payOpen=false;drawSheet();return}
  if(a==='usehint'){SK.note=v;drawSheet();return}
  if(a==='save'){
   const amt=calcVal(SK.expr);if(!amt){toast('请输入有效金额');return}
   if(!SK.category){toast('请先选择类别');return}
-  const obj={date:SK.date,time:SK.time||nowTime(),type:SK.type,category:SK.category,item:'',amount:amt,note:SK.note.trim(),pay:SK.pay||''};
+  const obj={date:SK.date,time:SK.time||nowTime(),type:SK.type,category:SK.category,item:'',amount:amt,note:SK.note.trim(),merchant:SK.merchant||'',pay:SK.pay||''};
   if(SK.editId){const t=S.txns.find(x=>x.id===SK.editId);Object.assign(t,obj)}
   else S.txns.push({id:uid(),...obj,createdAt:Date.now()});
   save();closeSheet();render();toast(SK.editId?'已保存修改':'已记录 '+fmt(amt));return}
@@ -677,10 +812,13 @@ document.addEventListener('click',e=>{
  if(a==='period'){ui.period=v;ui.offset=0;ui.statCat='';ui.statItem='';render();return}
  if(a==='shift'){ui.offset+=Number(v);if(ui.offset>0)ui.offset=0;ui.statCat='';ui.statItem='';render();return}
  if(a==='cat'){ui.statCat=(ui.statCat===v||!v)?'':v;ui.statItem='';render();return}
+ if(a==='calday'){const diff=Math.round((new Date(v+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5);ui.period='日';ui.offset=diff;ui.statCat='';ui.statItem='';render();return}
+ if(a==='calmonth'){const now=new Date(),parts=v.split('-');ui.period='月';ui.offset=(Number(parts[0])-now.getFullYear())*12+(Number(parts[1])-1-now.getMonth());ui.statCat='';ui.statItem='';render();return}
  if(a==='item'){ui.statItem=v||'';render();return}
  /* 类别与细项管理 */
  if(a==='opencatmgr'){openCatMgr();return}
  if(a==='openpaymgr'){openPayMgr();return}
+ if(a==='openmerchmgr'){openMerchMgr();return}
  if(a==='cmopenadd'){openCatMgr();CM.addingCat=true;drawSheet();return}
  if(a==='cmstartadd'){CM.addingCat=true;drawSheet();return}
  if(a==='cmcat'){openCatMgr(v);return}
@@ -770,7 +908,38 @@ document.addEventListener('click',e=>{
   S.pays=DEF_PAYS.slice();PM.edit=null;PM.newPay='';
   if(SK.pay&&!S.pays.includes(SK.pay))SK.pay='';
   save();drawSheet();toast('已恢复默认支付方式');return}
- if(a==='backtotxn'){sheetMode=CM.returnMode||PM.returnMode||'new';CM.returnMode=null;PM.returnMode=null;drawSheet();return}
+ if(a==='mmpick'){MM.edit=v;drawSheet();return}
+ if(a==='mmsave'){
+  const nv=valOf('mmname'),old=MM.edit;
+  if(!nv){toast('名称不能为空');return}
+  if(nv!==old){
+   if(S.merchants.includes(nv)){toast('已存在同名商户');return}
+   S.merchants=S.merchants.map(x=>x===old?nv:x);
+   S.txns.forEach(t=>{if(t.merchant===old)t.merchant=nv});
+   if(SK.merchant===old)SK.merchant=nv;
+   MM.edit=nv;save();toast('商户已改名');
+  }else toast('名称未变化');
+  drawSheet();return}
+ if(a==='mmdel'){
+  const old=MM.edit;if(!old)return;
+  if(S.merchants.length<=1){toast('至少保留一个商户');return}
+  if(!confirm('删除商户「'+old+'」？'))return;
+  S.merchants=S.merchants.filter(x=>x!==old);
+  if(SK.merchant===old)SK.merchant='';
+  MM.edit=null;save();drawSheet();toast('已删除商户');return}
+ if(a==='mmadd'){
+  const nv=valOf('mmnew');
+  if(!nv){toast('请输入商户名称');return}
+  if(S.merchants.includes(nv)){toast('该商户已存在');return}
+  S.merchants.push(nv);MM.newMerch='';
+  if(MM.returnMode)SK.merchant=nv;
+  save();drawSheet();toast('已添加「'+nv+'」');return}
+ if(a==='mmreset'){
+  if(!confirm('恢复为默认商户？自定义商户会从列表中移除。'))return;
+  S.merchants=DEF_MERCHS.slice();MM.edit=null;MM.newMerch='';
+  if(SK.merchant&&!S.merchants.includes(SK.merchant))SK.merchant='';
+  save();drawSheet();toast('已恢复默认商户');return}
+ if(a==='backtotxn'){sheetMode=CM.returnMode||PM.returnMode||MM.returnMode||'new';CM.returnMode=null;PM.returnMode=null;MM.returnMode=null;drawSheet();return}
  if(a==='savecats'){
   const txt=ui.cats||S.cats.map(x=>x.name).join('\n');
   const lines=txt.split('\n').map(l=>l.trim()).filter(Boolean),cs=[],seen=new Set();
@@ -798,6 +967,7 @@ document.addEventListener('input',e=>{
  if(k==='cmnewitem'){CM.newItem=e.target.value;return}
  if(k==='cmnewcat'){CM.newCat=e.target.value;return}
  if(k==='pmnew'){PM.newPay=e.target.value;return}
+ if(k==='mmnew'){MM.newMerch=e.target.value;return}
 });
 document.addEventListener('change',e=>{
  if(e.target.dataset.map!==undefined){ui.map[e.target.dataset.map]=e.target.value;return}
@@ -810,8 +980,8 @@ document.addEventListener('change',e=>{
     if(bad>=0)throw new Error('第 '+(bad+1)+' 笔账目数据不合法，已取消导入');
     if(d.cats&&!Array.isArray(d.cats))throw new Error('类别数据不合法');
     if(!confirm('导入将覆盖现有 '+S.txns.length+' 笔账目，恢复为备份中的 '+d.txns.length+' 笔。确定继续？'))return;
-    S.txns=d.txns.map(t=>({id:t.id||uid(),date:t.date,time:String(t.time||''),type:t.type,category:String(t.category||'其他'),item:String(t.item||''),amount:Math.round(Number(t.amount)*100)/100,note:String(t.note||''),pay:String(t.pay||''),createdAt:t.createdAt||Date.now()}));
-    if(d.cats)S.cats=d.cats;if(Array.isArray(d.pays)&&d.pays.length)S.pays=d.pays.map(String);
+    S.txns=d.txns.map(t=>({id:t.id||uid(),date:t.date,time:String(t.time||''),type:t.type,category:String(t.category||'其他'),item:String(t.item||''),amount:Math.round(Number(t.amount)*100)/100,note:String(t.note||''),merchant:String(t.merchant||''),pay:String(t.pay||''),createdAt:t.createdAt||Date.now()}));
+    if(d.cats)S.cats=d.cats;if(Array.isArray(d.pays)&&d.pays.length)S.pays=d.pays.map(String);if(Array.isArray(d.merchants)&&d.merchants.length)S.merchants=d.merchants.map(String);
     S.lastBackupAt=Date.now();save();render();toast('备份已恢复，共 '+d.txns.length+' 笔')}
     catch(err){toast('导入失败：'+err.message)}};rd.readAsText(f);e.target.value='';return}
 });
