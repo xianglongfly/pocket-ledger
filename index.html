@@ -597,7 +597,7 @@ function openSheet(mode){
  else if(mode==='quick'){SK.date=today();SK.time=nowTime();SK.expr='';SK.note='';SK.pay='';SK.merchant='';SK.dateEdit=false;SK.payOpen=false;SK.merchOpen=false;SK.calcOpen=false;SK.editId=null}
  drawSheet();document.getElementById('sheetbg').classList.add('show');
 }
-function closeSheet(){document.getElementById('sheetbg').classList.remove('show');sheetMode=null;ui.map=null;ui.impRows=null}
+function closeSheet(){document.getElementById('sheetbg').classList.remove('show');sheetMode=null;ui.map=null;ui.impRows=null;render()}
 function drawSheet(){
  const el=document.getElementById('sheet');
  if(sheetMode==='new'||sheetMode==='quick'||sheetMode==='edit')el.innerHTML=sheetTxn();
