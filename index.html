@@ -327,15 +327,80 @@ let S=null, page='home', toastT=null, chartA=null, chartB=null;
 const ui={search:'',period:'月',offset:0,statCat:'',statItem:'',cats:'',map:null,impRows:null,impHead:null,impName:''};
 
 function blank(){return{txns:[],cats:JSON.parse(JSON.stringify(DEF_CATS)),pays:DEF_PAYS.slice(),merchants:DEF_MERCHS.slice()}}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){S=blank()}
-  if(!S.cats)S.cats=JSON.parse(JSON.stringify(DEF_CATS));if(!S.txns)S.txns=[];
+const KEY_B=KEY+'_mirror',KEY_META=KEY+'_meta',SNAP_PREFIX='ledger_snap_';
+let recoveredMsg='';
+function checksum(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))>>>0;return h.toString(36)}
+function validData(d){return d&&typeof d==='object'&&Array.isArray(d.txns)}
+function normalize(){
+  if(!Array.isArray(S.cats)||!S.cats.length)S.cats=JSON.parse(JSON.stringify(DEF_CATS));
+  if(!Array.isArray(S.txns))S.txns=[];
   if(!Array.isArray(S.pays)||!S.pays.length)S.pays=DEF_PAYS.slice();
   S.pays=S.pays.map(x=>String(x).trim()).filter(Boolean);
   if(!Array.isArray(S.merchants)||!S.merchants.length)S.merchants=DEF_MERCHS.slice();
   S.merchants=S.merchants.map(x=>String(x).trim()).filter(Boolean);
   delete S.cfg;delete S.chat;
-  save()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('存储空间不足')}}
+}
+function tryParse(raw){if(!raw)return null;try{const d=JSON.parse(raw);return validData(d)?d:null}catch(e){return null}}
+function load(){
+  const raw=localStorage.getItem(KEY),rawB=localStorage.getItem(KEY_B);
+  let meta=null;try{meta=JSON.parse(localStorage.getItem(KEY_META))}catch(e){}
+  S=tryParse(raw);
+  if(S&&meta&&meta.sum&&checksum(raw)!==meta.sum)S=null; // 主数据校验失败，走镜像
+  if(!S){
+    const fromMirror=tryParse(rawB);
+    if(fromMirror){S=fromMirror;recoveredMsg='主数据异常，已从镜像副本恢复 '+S.txns.length+' 笔账目'}
+    else{
+      if(raw||rawB){ // 两份都损坏：保留原件供抢救，绝不直接覆盖
+        try{localStorage.setItem(KEY+'_corrupt_'+Date.now(),raw||rawB)}catch(e){}
+        recoveredMsg='检测到数据损坏，原件已保留，请导入 JSON 备份恢复';
+      }
+      S=blank();
+    }
+  }
+  normalize();save();dailySnapshot();
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  if(recoveredMsg)setTimeout(()=>toast(recoveredMsg),600);
+}
+function save(){
+  const raw=JSON.stringify(S);
+  try{localStorage.setItem(KEY,raw)}catch(e){toast('存储空间不足，请导出备份后清理');return}
+  try{localStorage.setItem(KEY_B,raw);localStorage.setItem(KEY_META,JSON.stringify({sum:checksum(raw),savedAt:Date.now(),count:S.txns.length}))}catch(e){}
+}
+function dailySnapshot(){
+  if(!S.txns.length)return;
+  const key=SNAP_PREFIX+today();
+  try{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(S))}catch(e){return}
+  const snaps=snapshotList();
+  snaps.slice(7).forEach(sn=>{try{localStorage.removeItem(SNAP_PREFIX+sn.date)}catch(e){}});
+}
+function snapshotList(){
+  const out=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&k.startsWith(SNAP_PREFIX)){
+      const d=tryParse(localStorage.getItem(k));
+      out.push({date:k.slice(SNAP_PREFIX.length),count:d?d.txns.length:0,ok:!!d});
+    }
+  }
+  return out.sort((a,b)=>b.date.localeCompare(a.date));
+}
+function storageUsage(){
+  let bytes=0;
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('ledger'))bytes+=(k.length+(localStorage.getItem(k)||'').length)*2}
+  return bytes;
+}
+async function shareBackup(){
+  const name='小账本备份-'+today()+'.json';
+  const text=JSON.stringify(S,null,2);
+  const file=new File([text],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'小账本备份'});
+      S.lastBackupAt=Date.now();save();render();toast('备份完成');return;
+    }catch(e){if(e&&e.name==='AbortError')return}
+  }
+  dl(new Blob([text],{type:'application/json'}),name);
+  S.lastBackupAt=Date.now();save();render();toast('备份文件已导出，请存到 iCloud');
+}
 function backupDue(){if(!S.txns.length)return false;const last=S.lastBackupAt||0,snooze=S.backupSnoozeUntil||0;
  if(Date.now()<snooze)return false;
  if(!last)return S.txns.length>=20;
@@ -455,7 +520,7 @@ function viewHome(){
  const r=range('月',0),ts=S.txns.filter(t=>inRange(t,r));
  const inc=sum(ts,'income'),out=sum(ts,'expense');
  const recent=[...S.txns].sort((a,b)=>(b.date+(b.time||'')+String(b.createdAt||0).padStart(14,'0')).localeCompare(a.date+(a.time||'')+String(a.createdAt||0).padStart(14,'0'))).slice(0,8);
- return `${backupDue()?`<div class="card tight" style="border-color:var(--accent)"><div class="row"><span class="small">账目只存在本机，建议导出 JSON 备份</span><span><button class="btn soft sm" data-act="export" data-v="json">备份</button> <button class="btn ghost sm" data-act="snoozebackup">稍后</button></span></div></div>`:''}<div class="card"><div class="row"><div><div class="small muted">本月支出</div><div class="big" style="margin-top:4px">${fmt(out)}</div></div>
+ return `${backupDue()?`<div class="card tight" style="border-color:var(--accent)"><div class="row"><span class="small">账目只存在本机，建议备份到 iCloud</span><span><button class="btn soft sm" data-act="sharebackup">一键备份</button> <button class="btn ghost sm" data-act="snoozebackup">稍后</button></span></div></div>`:''}<div class="card"><div class="row"><div><div class="small muted">本月支出</div><div class="big" style="margin-top:4px">${fmt(out)}</div></div>
    <div style="text-align:right"><div class="small muted">本月收入</div><div style="font-size:17px;font-weight:600;color:var(--green);margin-top:6px">${fmt(inc)}</div></div></div>
    <div class="divider"></div><div class="row small"><span class="muted">结余</span><span style="font-weight:600">${fmt(inc-out)}</span></div></div>
   <div class="card tight"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">快速记一笔</b></div>
@@ -577,9 +642,17 @@ function viewSet(){
    <div class="grid2"><button class="btn soft sm" data-act="export" data-v="xlsx">导出 Excel</button><button class="btn soft sm" data-act="export" data-v="csv">导出 CSV</button></div>
    <div class="grid2" style="margin-top:10px"><button class="btn ghost sm" data-act="export" data-v="json">导出 JSON 备份</button><button class="btn ghost sm" data-act="importjson">导入 JSON 备份</button></div>
    <input type="file" id="filejson" accept=".json" style="display:none"></div>
+  <div class="card"><b style="font-size:14px">数据安全</b>
+   <div class="small muted" style="margin:8px 0;line-height:1.8">
+    本机共 ${S.txns.length} 笔账目，已用存储约 ${(storageUsage()/1024).toFixed(0)} KB（上限约 5 MB）。<br>
+    上次异地备份：${S.lastBackupAt?dateLabel(ds(new Date(S.lastBackupAt))):'从未备份'}。数据在本机存双份并带校验，损坏会自动从镜像恢复；每天自动留一份快照（保留最近 7 天）。</div>
+   <button class="btn block sm" data-act="sharebackup">一键备份到 iCloud / 文件</button>
+   ${snapshotList().length?`<div class="lbl" style="margin-top:12px">本机每日快照（点恢复可回滚到当天）</div>
+   ${snapshotList().map(sn=>`<div class="row small" style="padding:7px 0;border-bottom:.5px solid var(--line)"><span>${esc(sn.date)} · ${sn.count} 笔</span><button class="btn ghost sm" data-act="snaprestore" data-v="${esc(sn.date)}">恢复</button></div>`).join('')}`:''}
+  </div>
   <div class="card"><b style="font-size:14px">使用提示</b><div class="small muted" style="margin-top:8px;line-height:1.7">
    1. 在 iPhone Safari 点「分享 → 添加到主屏幕」，之后<strong>固定从桌面图标打开</strong>（主屏应用的存储空间与 Safari 独立）。<br>
-   2. 所有账目只存在手机本地，换机或清缓存前请先导出备份。<br>
+   2. 账目存在手机本地（双份+每日快照），换机或清缓存前请先「一键备份到 iCloud」。<br>
    3. 金额可直接用手机键盘输入，也可点「计算器」用表达式（如 12.5+8×2）；备注写过一次后，下次点选历史备注即可复用。<br>
    4. 本机共 ${S.txns.length} 笔账目。</div>
    <button class="btn danger sm block" style="margin-top:12px" data-act="wipe">清空全部账目</button></div>`;
@@ -1023,6 +1096,12 @@ document.addEventListener('click',e=>{
  if(a==='loadcats'){ui.cats='';render();toast('已重置为当前类别');return}
  if(a==='snoozebackup'){S.backupSnoozeUntil=Date.now()+7*864e5;save();render();return}
   if(a==='export'){exportData(v);return}
+ if(a==='sharebackup'){shareBackup();return}
+ if(a==='snaprestore'){
+  const d=tryParse(localStorage.getItem(SNAP_PREFIX+v));
+  if(!d){toast('该快照已损坏，无法恢复');return}
+  if(!confirm('恢复到 '+v+' 的快照（'+d.txns.length+' 笔）？当前 '+S.txns.length+' 笔将被覆盖。'))return;
+  S=d;normalize();save();render();toast('已恢复到 '+v+' 快照，共 '+S.txns.length+' 笔');return}
  if(a==='importjson'){document.getElementById('filejson').click();return}
  if(a==='doimport'){doImport();return}
  if(a==='wipe'){if(confirm('确定清空全部 '+S.txns.length+' 笔账目？建议先导出备份。')){S.txns=[];save();render();toast('已清空')}return}
