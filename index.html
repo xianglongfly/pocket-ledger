@@ -420,7 +420,7 @@ function storageUsage(){
 }
 async function shareBackup(){
   const name='小账本备份-'+today()+'.json';
-  const text=JSON.stringify(S,null,2);
+  const text=JSON.stringify({...S,ai:S.ai?{...S.ai,key:''}:S.ai},null,2);
   const file=new File([text],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:'小账本备份'});
@@ -439,6 +439,37 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function fmt(n){const v=Number(n)||0;return '¥'+v.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function fmt0(n){const v=Number(n)||0;return '¥'+Math.round(v).toLocaleString('zh-CN')}
 function fmtC(n){const v=Math.round(Number(n)||0);if(!v)return '';return Math.abs(v)>=10000?(v/10000).toFixed(1).replace(/\.0$/,'')+'万':String(v)}
+const AI_PROVIDERS={
+ zhipu:{name:'智谱 GLM-4-Flash（免费）',url:'https://open.bigmodel.cn/api/paas/v4/chat/completions',model:'glm-4-flash',apply:'https://open.bigmodel.cn/usercenter/apikeys'},
+ silicon:{name:'硅基流动（免费模型）',url:'https://api.siliconflow.cn/v1/chat/completions',model:'Qwen/Qwen2.5-7B-Instruct',apply:'https://cloud.siliconflow.cn/account/ak'},
+ qwen:{name:'通义千问（免费额度）',url:'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',model:'qwen-turbo',apply:'https://bailian.console.aliyun.com/?apiKey=1'},
+ doubao:{name:'豆包·火山方舟（免费额度）',url:'https://ark.cn-beijing.volces.com/api/v3/chat/completions',model:'',apply:'https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey'},
+ custom:{name:'自定义（OpenAI 兼容）',url:'',model:'',apply:''}
+};
+function aiCfg(){if(!S.ai)S.ai={provider:'zhipu',key:'',model:'',base:'',enabled:true};return S.ai}
+async function aiChat(messages){
+ const c=aiCfg(),pr=AI_PROVIDERS[c.provider]||AI_PROVIDERS.zhipu;
+ const url=c.provider==='custom'?(c.base||'').replace(/\/$/,'')+'/chat/completions':pr.url;
+ const model=c.model||pr.model;
+ if(!c.key)throw new Error('还没填 API Key，先到设置里填');
+ if(!url||!model)throw new Error('服务商地址或模型名没填完整');
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},
+  body:JSON.stringify({model,messages,temperature:0.1})});
+ if(!r.ok){let msg='AI 接口报错 '+r.status;try{const j=await r.json();msg+='：'+(j.error&&j.error.message||j.message||'')}catch(e){}throw new Error(msg)}
+ const j=await r.json();
+ const txt=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+ if(!txt)throw new Error('AI 没有返回内容');
+ return txt;
+}
+async function aiParseTxn(text){
+ const cats=S.cats.map(c=>c.name).join('、');
+ const sys='你是记账解析器。把用户一句话解析成一笔账，只输出JSON，不要解释。格式:{"type":"expense或income","amount":数字,"category":"类别","merchant":"商户或空","pay":"支付方式或空","note":"简短备注","date":"YYYY-MM-DD"}。类别只能从这些里选:'+cats+'。支付方式只能从这些里选:'+S.pays.join('、')+'。商户优先从这些里选:'+S.merchants.join('、')+'，没有就填原文商户或空。今天是'+today()+'，昨天/前天等相对日期换算成具体日期，没提日期用今天。金额只填数字。';
+ const out=await aiChat([{role:'system',content:sys},{role:'user',content:text}]);
+ const m=out.match(/\{[\s\S]*\}/);if(!m)throw new Error('AI 返回格式不对，请重试');
+ const o=JSON.parse(m[0]);
+ if(!o.amount||isNaN(Number(o.amount)))throw new Error('没识别出金额，换个说法试试');
+ return o;
+}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1900)}
 function ds(d){const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function today(){return ds(new Date())}
@@ -552,6 +583,9 @@ function viewHome(){
  return `${backupDue()?`<div class="card tight" style="border-color:var(--accent)"><div class="row"><span class="small">账目只存在本机，建议备份到 iCloud</span><span><button class="btn soft sm" data-act="sharebackup">一键备份</button> <button class="btn ghost sm" data-act="snoozebackup">稍后</button></span></div></div>`:''}<div class="card"><div class="row"><div><div class="small muted">本月支出</div><div class="big" style="margin-top:4px">${fmt(out)}</div></div>
    <div style="text-align:right"><div class="small muted">本月收入</div><div style="font-size:17px;font-weight:600;color:var(--green);margin-top:6px">${fmt(inc)}</div></div></div>
    <div class="divider"></div><div class="row small"><span class="muted">结余</span><span style="font-weight:600">${fmt(inc-out)}</span></div></div>
+  ${aiCfg().enabled?`<div class="card tight"><div class="row" style="margin-bottom:8px"><b style="font-size:14px">✨ AI 记一笔</b><span class="small muted">说一句，自动拆好</span></div>
+   <div style="display:flex;gap:8px"><input class="field" style="flex:1" placeholder="如：午饭35微信付 / 打车86支付宝" data-inp="ainl" value="${esc(ui.ainl||'')}">
+   <button class="btn sm" data-act="aiparse" ${ui.aiBusy?'disabled':''}>${ui.aiBusy?'解析中…':'解析'}</button></div></div>`:''}
   <div class="card tight"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">快速记一笔</b></div>
    <div class="quick-chips">${S.cats.map(c=>`<button class="chip" data-act="quick" data-lp="cat" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>
 </div>
@@ -719,6 +753,21 @@ function viewSet(){
    <div class="grid2"><button class="btn soft sm" data-act="export" data-v="xlsx">导出 Excel</button><button class="btn soft sm" data-act="export" data-v="csv">导出 CSV</button></div>
    <div class="grid2" style="margin-top:10px"><button class="btn ghost sm" data-act="export" data-v="json">导出 JSON 备份</button><button class="btn ghost sm" data-act="importjson">导入 JSON 备份</button></div>
    <input type="file" id="filejson" accept=".json" style="display:none"></div>
+  <div class="card"><b style="font-size:14px">✨ AI 记账</b>
+   <div class="small muted" style="margin:6px 0 10px">用你自己的免费 Key，Key 只存在本机、不会随备份导出。记账时只把你输入的那句话发给 AI 服务商。</div>
+   <label class="lbl">服务商</label>
+   <select class="field" data-inp="aiprovider">${Object.entries(AI_PROVIDERS).map(([k,v])=>`<option value="${k}" ${aiCfg().provider===k?'selected':''}>${v.name}</option>`).join('')}</select>
+   ${AI_PROVIDERS[aiCfg().provider].apply?`<div class="small" style="margin:8px 0"><a href="${AI_PROVIDERS[aiCfg().provider].apply}" target="_blank" rel="noopener" style="color:var(--accent)">点这里免费申请 Key →</a><span class="muted">（注册后在控制台创建 API Key，复制回来填下面）</span></div>`:''}
+   <label class="lbl">API Key</label>
+   <input class="field" type="password" placeholder="粘贴你的 API Key" data-inp="aikey" value="${esc(aiCfg().key||'')}" autocomplete="off">
+   ${aiCfg().provider==='custom'?`<label class="lbl" style="margin-top:10px">接口地址（OpenAI 兼容，如 https://api.example.com/v1）</label>
+   <input class="field" placeholder="https://…" data-inp="aibase" value="${esc(aiCfg().base||'')}" autocomplete="off">`:''}
+   <label class="lbl" style="margin-top:10px">模型名（留空用默认${AI_PROVIDERS[aiCfg().provider].model?'：'+AI_PROVIDERS[aiCfg().provider].model:'，豆包需填推理接入点ID'}）</label>
+   <input class="field" placeholder="留空用默认" data-inp="aimodel" value="${esc(aiCfg().model||'')}" autocomplete="off">
+   <div class="grid2" style="margin-top:12px">
+    <button class="btn soft sm" data-act="aitest">${ui.aiTest||'测试连接'}</button>
+    <button class="btn ghost sm" data-act="aitoggle">${aiCfg().enabled?'已开启 · 点此关闭':'已关闭 · 点此开启'}</button>
+   </div></div>
   <div class="card"><b style="font-size:14px">外观</b>
    <div class="seg" style="margin-top:10px">
     ${[['system','跟随系统'],['light','浅色'],['dark','深色']].map(o=>`<button class="${(S.theme||'system')===o[0]?'on':''}" data-act="theme" data-v="${o[0]}">${o[1]}</button>`).join('')}
@@ -962,7 +1011,7 @@ function exportData(kind){
  if(!S.txns.length){toast('还没有账目可导出');return}
  const rows=S.txns.map(t=>({'日期':t.date,'收支类型':t.type==='income'?'收入':'支出','类别':t.category||'','金额':t.type==='income'?Number(t.amount):-Number(t.amount),'备注':t.note||t.item||'','商户':t.merchant||'','支付方式':t.pay||''}));
  const name='小账本_'+today();
- if(kind==='json'){S.lastBackupAt=Date.now();save();dl(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),name+'.json');render();return}
+ if(kind==='json'){S.lastBackupAt=Date.now();save();dl(new Blob([JSON.stringify({...S,ai:S.ai?{...S.ai,key:''}:S.ai},null,2)],{type:'application/json'}),name+'.json');render();return}
  if(kind==='csv'){
   const q=v=>{let x=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
   const csv='\ufeff'+[Object.keys(rows[0]).map(q).join(',')].concat(rows.map(r=>Object.values(r).map(q).join(','))).join('\r\n');
@@ -1180,6 +1229,21 @@ document.addEventListener('click',e=>{
   if(a==='export'){exportData(v);return}
  if(a==='sharebackup'){shareBackup();return}
  if(a==='theme'){S.theme=v;applyTheme();save();render();return}
+ if(a==='aitoggle'){aiCfg().enabled=!aiCfg().enabled;save();render();return}
+ if(a==='aitest'){ui.aiTest='测试中…';render();
+   aiChat([{role:'user',content:'只回复两个字：成功'}]).then(t=>{ui.aiTest='✅ 连接成功';toast('AI 连接成功：'+t.slice(0,20));render()})
+   .catch(e=>{ui.aiTest='❌ 失败，点此重试';toast(e.message);render()});return}
+ if(a==='aiparse'){const text=(ui.ainl||'').trim();if(!text){toast('先输入一句话，如：午饭35微信付');return}
+   if(!aiCfg().key){toast('还没填 API Key，先到设置→AI记账里填');return}
+   ui.aiBusy=true;render();
+   aiParseTxn(text).then(o=>{ui.aiBusy=false;ui.ainl='';
+     openSheet('new');
+     SK.type=o.type==='income'?'income':'expense';
+     SK.category=S.cats.some(c=>c.name===o.category)?o.category:(SK.type==='income'?'工资':'其他');
+     SK.expr=String(o.amount);SK.note=o.note||text;SK.merchant=o.merchant||'';
+     SK.pay=S.pays.includes(o.pay)?o.pay:'';SK.date=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')?o.date:today();
+     drawSheet();toast('AI 已拆好，核对后点完成记录');
+   }).catch(e=>{ui.aiBusy=false;render();toast(e.message)});return}
  if(a==='listmore'){ui.listLimit+=200;render();return}
  if(a==='clearfilter'){Object.assign(ui,{search:'',fType:'',fCat:'',fMerch:'',fPay:'',fRange:'',fMin:'',fMax:'',listLimit:100});render();return}
  if(a==='snaprestore'){
@@ -1195,6 +1259,11 @@ document.addEventListener('input',e=>{
  const k=e.target.dataset.inp;if(!k)return;
  if(['fType','fCat','fMerch','fPay','fRange'].includes(k)){ui[k]=e.target.value;ui.listLimit=100;render();return}
  if(k==='fMin'||k==='fMax'){ui[k]=e.target.value;ui.listLimit=100;const pos=e.target.selectionStart;render();const n=document.querySelector('[data-inp="'+k+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}return}
+ if(k==='ainl'){ui.ainl=e.target.value;return}
+ if(k==='aiprovider'){aiCfg().provider=e.target.value;aiCfg().model='';save();render();return}
+ if(k==='aikey'){aiCfg().key=e.target.value.trim();save();return}
+ if(k==='aimodel'){aiCfg().model=e.target.value.trim();save();return}
+ if(k==='aibase'){aiCfg().base=e.target.value.trim();save();return}
  if(k==='search'){ui.search=e.target.value;ui.listLimit=100;const q=e.target.value;render();
   const f=document.querySelector('[data-inp="search"]');if(f){f.focus();f.setSelectionRange(q.length,q.length)}return}
  if(k==='samount'){SK.expr=e.target.value.replace(/[^\d.+\-×÷*/()]/g,'');if(e.target.value!==SK.expr)e.target.value=SK.expr;
