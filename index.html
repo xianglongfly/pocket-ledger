@@ -461,14 +461,62 @@ async function aiChat(messages){
  if(!txt)throw new Error('AI 没有返回内容');
  return txt;
 }
+const AI_ASR={
+ zhipu:{url:'https://open.bigmodel.cn/api/paas/v4/audio/transcriptions',model:'glm-asr-2512'},
+ silicon:{url:'https://api.siliconflow.cn/v1/audio/transcriptions',model:'FunAudioLLM/SenseVoiceSmall'}
+};
+async function aiTranscribe(blob){
+ const c=aiCfg(),asr=AI_ASR[c.provider];
+ if(!asr)throw new Error('当前服务商不支持语音识别，请切智谱/硅基流动，或用键盘麦克风听写');
+ if(!c.key)throw new Error('还没填 API Key，先到设置里填');
+ const fd=new FormData();
+ fd.append('model',asr.model);
+ fd.append('file',blob,'voice.'+(blob.type.includes('mp4')?'m4a':blob.type.includes('wav')?'wav':'webm'));
+ const r=await fetch(asr.url,{method:'POST',headers:{'Authorization':'Bearer '+c.key},body:fd});
+ if(!r.ok){let msg='语音识别报错 '+r.status;try{const j=await r.json();msg+='：'+(j.error&&j.error.message||j.message||'')}catch(e){}throw new Error(msg)}
+ const j=await r.json();
+ const txt=(j.text||'').trim();
+ if(!txt)throw new Error('没听清，再说一次试试');
+ return txt;
+}
+let _rec=null,_recChunks=[];
+async function toggleVoice(onText){
+ if(_rec&&_rec.state==='recording'){_rec.stop();return 'stopping'}
+ if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('此浏览器不支持录音，请用键盘麦克风听写');
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ _recChunks=[];_rec=new MediaRecorder(stream);
+ _rec.ondataavailable=e=>{if(e.data.size)_recChunks.push(e.data)};
+ _rec.onstop=async()=>{
+  stream.getTracks().forEach(t=>t.stop());
+  const blob=new Blob(_recChunks,{type:_rec.mimeType||'audio/webm'});
+  ui.recording=false;render();if(sheetMode)drawSheet();
+  toast('识别中…');
+  try{const txt=await aiTranscribe(blob);onText(txt)}
+  catch(e){toast(e.message)}
+ };
+ _rec.start();ui.recording=true;render();if(sheetMode)drawSheet();
+ return 'recording';
+}
 async function aiParseTxn(text){
  const cats=S.cats.map(c=>c.name).join('、');
- const sys='你是记账解析器。把用户一句话解析成一笔账，只输出JSON，不要解释。格式:{"type":"expense或income","amount":数字,"category":"类别","merchant":"商户或空","pay":"支付方式或空","note":"简短备注","date":"YYYY-MM-DD"}。类别只能从这些里选:'+cats+'。支付方式只能从这些里选:'+S.pays.join('、')+'。商户优先从这些里选:'+S.merchants.join('、')+'，没有就填原文商户或空。今天是'+today()+'，昨天/前天等相对日期换算成具体日期，没提日期用今天。金额只填数字。';
+ const sys='你是记账解析器。把用户的话解析成一笔或多笔账，只输出JSON，不要解释。格式:{"items":[{"type":"expense或income","amount":数字,"category":"类别","merchant":"商户或空","pay":"支付方式或空","note":"简短备注","date":"YYYY-MM-DD"}]}。一句话里有多笔消费就拆成多条items。涉及简单运算必须算出结果填amount，例如"请5个人吃饭每人90"amount填450，note写"请客吃饭5人×90"。类别只能从这些里选:'+cats+'。支付方式只能从这些里选:'+S.pays.join('、')+'。商户优先从这些里选:'+S.merchants.join('、')+'，没有就填原文商户或空。今天是'+today()+'，昨天/前天等相对日期换算成具体日期，没提日期用今天。金额只填数字。';
  const out=await aiChat([{role:'system',content:sys},{role:'user',content:text}]);
  const m=out.match(/\{[\s\S]*\}/);if(!m)throw new Error('AI 返回格式不对，请重试');
  const o=JSON.parse(m[0]);
- if(!o.amount||isNaN(Number(o.amount)))throw new Error('没识别出金额，换个说法试试');
- return o;
+ const items=(o.items||[o]).filter(x=>x&&Number(x.amount)>0);
+ if(!items.length)throw new Error('没识别出金额，换个说法试试');
+ return items;
+}
+function fillSheetFromAI(o,text){
+ SK.type=o.type==='income'?'income':'expense';
+ SK.category=S.cats.some(c=>c.name===o.category)?o.category:(SK.type==='income'?'工资':'其他');
+ SK.expr=String(Math.round(Number(o.amount)*100)/100);SK.note=o.note||text||'';SK.merchant=o.merchant||'';
+ SK.pay=S.pays.includes(o.pay)?o.pay:'';SK.date=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')?o.date:today();
+}
+async function aiParseAndShow(text){
+ const items=await aiParseTxn(text);
+ if(items.length===1){openSheet('new');fillSheetFromAI(items[0],text);drawSheet();toast('AI 已拆好，核对后点完成记录')}
+ else{ui.aiItems=items;sheetMode='aimulti';drawSheet();document.getElementById('sheetbg').classList.add('show')}
 }
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1900)}
 function ds(d){const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
@@ -584,8 +632,10 @@ function viewHome(){
    <div style="text-align:right"><div class="small muted">本月收入</div><div style="font-size:17px;font-weight:600;color:var(--green);margin-top:6px">${fmt(inc)}</div></div></div>
    <div class="divider"></div><div class="row small"><span class="muted">结余</span><span style="font-weight:600">${fmt(inc-out)}</span></div></div>
   ${aiCfg().enabled?`<div class="card tight"><div class="row" style="margin-bottom:8px"><b style="font-size:14px">✨ AI 记一笔</b><span class="small muted">说一句，自动拆好</span></div>
-   <div style="display:flex;gap:8px"><input class="field" style="flex:1" placeholder="如：午饭35微信付 / 打车86支付宝" data-inp="ainl" value="${esc(ui.ainl||'')}">
-   <button class="btn sm" data-act="aiparse" ${ui.aiBusy?'disabled':''}>${ui.aiBusy?'解析中…':'解析'}</button></div></div>`:''}
+   <div style="display:flex;gap:8px"><input class="field" style="flex:1" placeholder="如：午饭35，晚饭请5人每人90" data-inp="ainl" value="${esc(ui.ainl||'')}">
+   <button class="btn ${ui.recording?'danger':'soft'} sm" data-act="aivoice">${ui.recording?'⏹ 停止':'🎤 语音'}</button>
+   <button class="btn sm" data-act="aiparse" ${ui.aiBusy?'disabled':''}>${ui.aiBusy?'解析中…':'解析'}</button></div>
+   <div class="small muted" style="margin-top:6px">支持一次多笔、自动算账（如请5人每人90→450）</div></div>`:''}
   <div class="card tight"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">快速记一笔</b></div>
    <div class="quick-chips">${S.cats.map(c=>`<button class="chip" data-act="quick" data-lp="cat" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>
 </div>
@@ -809,6 +859,18 @@ function drawSheet(){
  else if(sheetMode==='catmgr')el.innerHTML=sheetCatMgr();
  else if(sheetMode==='paymgr')el.innerHTML=sheetPayMgr();
  else if(sheetMode==='merchmgr')el.innerHTML=sheetMerchMgr();
+ else if(sheetMode==='aimulti')el.innerHTML=sheetAIMulti();
+}
+function sheetAIMulti(){
+ const items=ui.aiItems||[];
+ return `<div class="row" style="margin-bottom:10px"><b>✨ AI 识别到 ${items.length} 笔</b><span class="small muted">核对后全部保存</span></div>
+ ${items.map((o,i)=>`<div class="card tight" style="margin-bottom:8px"><div class="row">
+   <span><b>${esc(o.category||'其他')}</b> <span class="muted small">${esc(o.note||'')}${o.merchant?' · '+esc(o.merchant):''}${o.pay?' · '+esc(o.pay):''} · ${esc(o.date||today())}</span></span>
+   <span><b style="color:${o.type==='income'?'var(--green)':'var(--fg)'}">${o.type==='income'?'+':'-'}${fmt(o.amount)}</b>
+   <button class="small" style="color:var(--red);margin-left:8px" data-act="aimultidel" data-v="${i}">删除</button></span></div></div>`).join('')}
+ <div class="row small" style="margin:6px 0 12px"><span class="muted">合计支出</span><b>${fmt(items.filter(x=>x.type!=='income').reduce((a,b)=>a+Number(b.amount),0))}</b></div>
+ <div class="grid2"><button class="btn ghost" data-act="close">取消</button>
+ <button class="btn" data-act="aimultisave">全部保存（${items.length}笔）</button></div>`;
 }
 function historyNotes(cat){
  const arr=S.txns.filter(t=>(!cat||t.category===cat)&&((t.note&&t.note.trim())||(t.item&&t.item.trim())))
@@ -834,6 +896,7 @@ function sheetTxn(){
  <div class="chips" style="margin-bottom:10px">${cs.map(c=>
    `<button class="chip sm ${SK.category===c.name?'on':''}" data-act="scat" data-lp="cat" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}
    <button class="chip sm" data-act="cmopenadd">+ 新类别</button></div>
+ ${aiCfg().enabled?`<button class="btn soft sm block" style="margin-bottom:10px" data-act="aivoice-sheet">${ui.recording?'⏹ 停止录音，识别中…':'🎤 AI 语音记账（说一句自动填好）'}</button>`:''}
  <div class="meta-row">
    <button class="meta-chip merch ${SK.merchant?'':'muted'}" data-act="skmerch" data-lp="merch" title="点选商户，长按可编辑"><span class="k">商户</span><span class="val">${esc(SK.merchant||'选择商户')}</span></button>
    <button class="meta-chip" data-act="skdate" title="点击修改日期">📅 ${dateLabel(SK.date).slice(5)}</button>
@@ -1236,14 +1299,22 @@ document.addEventListener('click',e=>{
  if(a==='aiparse'){const text=(ui.ainl||'').trim();if(!text){toast('先输入一句话，如：午饭35微信付');return}
    if(!aiCfg().key){toast('还没填 API Key，先到设置→AI记账里填');return}
    ui.aiBusy=true;render();
-   aiParseTxn(text).then(o=>{ui.aiBusy=false;ui.ainl='';
-     openSheet('new');
-     SK.type=o.type==='income'?'income':'expense';
-     SK.category=S.cats.some(c=>c.name===o.category)?o.category:(SK.type==='income'?'工资':'其他');
-     SK.expr=String(o.amount);SK.note=o.note||text;SK.merchant=o.merchant||'';
-     SK.pay=S.pays.includes(o.pay)?o.pay:'';SK.date=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')?o.date:today();
-     drawSheet();toast('AI 已拆好，核对后点完成记录');
-   }).catch(e=>{ui.aiBusy=false;render();toast(e.message)});return}
+   aiParseAndShow(text).then(()=>{ui.aiBusy=false;ui.ainl='';render()})
+   .catch(e=>{ui.aiBusy=false;render();toast(e.message)});return}
+ if(a==='aivoice'||a==='aivoice-sheet'){
+   if(!aiCfg().key){toast('还没填 API Key，先到设置→AI记账里填');return}
+   toggleVoice(txt=>{toast('听到：'+txt);ui.ainl=txt;
+     aiParseAndShow(txt).catch(e=>toast(e.message))})
+   .then(st=>{if(st==='recording')toast('录音中，再点一次停止')})
+   .catch(e=>toast(e.message));return}
+ if(a==='aimultidel'){ui.aiItems.splice(Number(v),1);if(!ui.aiItems.length){closeSheet()}else drawSheet();return}
+ if(a==='aimultisave'){const items=ui.aiItems||[];let n=0;
+   items.forEach(o=>{S.txns.push({id:uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')?o.date:today(),time:nowTime(),
+    type:o.type==='income'?'income':'expense',
+    category:S.cats.some(c=>c.name===o.category)?o.category:'其他',item:'',
+    amount:Math.round(Number(o.amount)*100)/100,note:o.note||'',merchant:o.merchant||'',
+    pay:S.pays.includes(o.pay)?o.pay:'',createdAt:Date.now()+n});n++});
+   ui.aiItems=null;save();closeSheet();toast('已保存 '+n+' 笔');return}
  if(a==='listmore'){ui.listLimit+=200;render();return}
  if(a==='clearfilter'){Object.assign(ui,{search:'',fType:'',fCat:'',fMerch:'',fPay:'',fRange:'',fMin:'',fMax:'',listLimit:100});render();return}
  if(a==='snaprestore'){
