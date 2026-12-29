@@ -633,7 +633,6 @@ function viewHome(){
    <div class="divider"></div><div class="row small"><span class="muted">结余</span><span style="font-weight:600">${fmt(inc-out)}</span></div></div>
   ${aiCfg().enabled?`<div class="card tight"><div class="row" style="margin-bottom:8px"><b style="font-size:14px">✨ AI 记一笔</b><span class="small muted">说一句，自动拆好</span></div>
    <div style="display:flex;gap:8px"><input class="field" style="flex:1" placeholder="如：午饭35，晚饭请5人每人90" data-inp="ainl" value="${esc(ui.ainl||'')}">
-   <button class="btn ${ui.recording?'danger':'soft'} sm" data-act="aivoice">${ui.recording?'⏹ 停止':'🎤 语音'}</button>
    <button class="btn sm" data-act="aiparse" ${ui.aiBusy?'disabled':''}>${ui.aiBusy?'解析中…':'解析'}</button></div>
    <div class="small muted" style="margin-top:6px">支持一次多笔、自动算账（如请5人每人90→450）</div></div>`:''}
   <div class="card tight"><div class="row" style="margin-bottom:10px"><b style="font-size:14px">快速记一笔</b></div>
@@ -896,7 +895,6 @@ function sheetTxn(){
  <div class="chips" style="margin-bottom:10px">${cs.map(c=>
    `<button class="chip sm ${SK.category===c.name?'on':''}" data-act="scat" data-lp="cat" data-v="${esc(c.name)}">${esc(c.name)}</button>`).join('')}
    <button class="chip sm" data-act="cmopenadd">+ 新类别</button></div>
- ${aiCfg().enabled?`<button class="btn soft sm block" style="margin-bottom:10px" data-act="aivoice-sheet">${ui.recording?'⏹ 停止录音，识别中…':'🎤 AI 语音记账（说一句自动填好）'}</button>`:''}
  <div class="meta-row">
    <button class="meta-chip merch ${SK.merchant?'':'muted'}" data-act="skmerch" data-lp="merch" title="点选商户，长按可编辑"><span class="k">商户</span><span class="val">${esc(SK.merchant||'选择商户')}</span></button>
    <button class="meta-chip" data-act="skdate" title="点击修改日期">📅 ${dateLabel(SK.date).slice(5)}</button>
